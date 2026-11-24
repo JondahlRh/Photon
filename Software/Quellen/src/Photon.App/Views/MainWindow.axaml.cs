@@ -209,7 +209,7 @@ public partial class MainWindow : Window
 
         double factor = Math.Pow(1.1, e.Delta.Y);
 
-        viewModel.CameraZoom = Math.Clamp(viewModel.CameraZoom * factor, 0.1, 2.0);
+        viewModel.CameraZoom = Math.Clamp(viewModel.CameraZoom * factor, 0.1, 10.0);
 
         e.Handled = true;
     }
