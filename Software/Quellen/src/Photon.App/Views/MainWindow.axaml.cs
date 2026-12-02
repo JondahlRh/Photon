@@ -287,6 +287,78 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// Opens an JSON file picker and tries to import scene
+    /// </summary>
+    /// <param name="sender">The import button.</param>
+    /// <param name="e">The button click event arguments.</param>
+    private async void ImportSceneClicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || DataContext is not MainWindowViewModel viewModel)
+        {
+            return;
+        }
+
+        button.IsEnabled = false;
+
+        try
+        {
+            if (!StorageProvider.CanOpen)
+            {
+                throw new NotSupportedException("Opening files is unavailable on this platform.");
+            }
+
+            FilePickerOpenOptions options = new FilePickerOpenOptions
+            {
+                Title = "Import an Scene file",
+                AllowMultiple = false,
+                FileTypeFilter = new FilePickerFileType[]
+                {
+                    new FilePickerFileType("scene.json")
+                    {
+                        Patterns = new string[] { "*.json", "*.JSON" },
+                    },
+                },
+            };
+
+            IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(options);
+
+            if (files.Count == 0)
+            {
+                return;
+            }
+
+            using IStorageFile file = files[0];
+
+            string? path = file.TryGetLocalPath();
+
+            if (path is null)
+            {
+                throw new NotSupportedException("Please select a file stored on your computer.");
+            }
+
+            //Model model = await viewModel.LoadModelAsync(path);
+
+            // The awaited operation resumes on the UI thread.
+            //_preview.Geometry = model;
+        }
+        catch (Exception exception)
+            when (exception
+                    is IOException
+                        or UnauthorizedAccessException
+                        or FormatException
+                        or NotSupportedException
+                        or ArgumentException
+            )
+        {
+            viewModel.StatusText = $"Import failed: {exception.Message}";
+        }
+        finally
+        {
+            button.IsEnabled = true;
+        }
+    }
+
+    /// <summary>
     /// Opens a save dialog and saves the render result as PNG
     /// </summary>
     /// <param name="sender">The save button.</param>

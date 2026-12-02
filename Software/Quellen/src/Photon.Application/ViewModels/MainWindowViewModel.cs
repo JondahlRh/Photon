@@ -239,6 +239,26 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Loads a Scene without blocking the UI.
+    /// </summary>
+    /// <param name="path">The selected OBJ file path.</param>
+    public async void ImportSceneAsync(string path)
+    {
+        LogLoadingScenePath(path);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        StatusText = "Loading scene...";
+
+        try { }
+        catch (Exception exception)
+        {
+            StatusText = $"Loading scene failed: {exception.Message}";
+            LogLoadingModelException(exception.Message);
+            throw;
+        }
+    }
+
+    /// <summary>
     /// Creates a scene with a camera fitted to the imported model's bounds.
     /// </summary>
     /// <returns>The scene to render.</returns>
@@ -649,6 +669,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Loading model {path}")]
     private partial void LogLoadingModelPath(string path);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Loading scene {path}")]
+    private partial void LogLoadingScenePath(string path);
 
     [LoggerMessage(
         Level = LogLevel.Information,
