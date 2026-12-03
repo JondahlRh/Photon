@@ -43,6 +43,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// </summary>
     private Model? _loadedModel;
 
+    /// <summary>The scene most recently imported from a scene file.</summary>
+    private SceneImportResult? _importedScene;
+
     /// <summary>The point light currently being edited.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasLight))]
@@ -239,17 +242,39 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Loads a Scene without blocking the UI.
+    /// Loads a scene file without blocking the UI and logs all warnings.
     /// </summary>
-    /// <param name="path">The selected OBJ file path.</param>
-    public async void ImportSceneAsync(string path)
+    /// <param name="path">The path of the scene.json file.</param>
+    /// <returns>The imported scene with its warnings.</returns>
+    public async Task<SceneImportResult> ImportSceneAsync(string path)
     {
-        LogLoadingScenePath(path);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        LogLoadingScenePath(path);
 
         StatusText = "Loading scene...";
 
-        try { }
+        int width = RenderWidth;
+        int height = RenderHeight;
+
+        try
+        {
+            SceneImportResult result = await Task.Run(() => ViewFileHandler.Load(path, width, height));
+
+            _importedScene = result;
+            _loadedModel = result.Scene.Model;
+            ModelPath = path;
+
+            StatusText = $"Loaded scene {Path.GetFileName(path)}: {result.Scene.Model.TriangleCount} triangles, {result.Warnings.Count} warning(s).";
+
+            foreach (string warning in result.Warnings)
+            {
+                LogLoadedModelWarning(warning);
+            }
+
+            LogLoadedModel(path, result.Scene.Model.TriangleCount);
+
+            return result;
+        }
         catch (Exception exception)
         {
             StatusText = $"Loading scene failed: {exception.Message}";

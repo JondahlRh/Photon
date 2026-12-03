@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging;
 using Photon.App.Imaging;
 using Photon.App.Platform.Skia;
 using Photon.Application.ViewModels;
+using Photon.Core.InputOutput;
 using Photon.Core.Scenes;
 
 namespace Photon.App.Views;
@@ -336,10 +337,10 @@ public partial class MainWindow : Window
                 throw new NotSupportedException("Please select a file stored on your computer.");
             }
 
-            //Model model = await viewModel.LoadModelAsync(path);
+            SceneImportResult result = await viewModel.ImportSceneAsync(path);
 
             // The awaited operation resumes on the UI thread.
-            //_preview.Geometry = model;
+            _preview.Geometry = result.Scene.Model;
         }
         catch (Exception exception)
             when (exception
