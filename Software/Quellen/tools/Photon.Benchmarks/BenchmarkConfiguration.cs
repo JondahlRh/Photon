@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
 // Author:        Jondahl Rhenius
-// AI Assistance: Copilot for XML documentation
+// AI Assistance: Copilot for information & documentation
 // -----------------------------------------------------------------------------
 
 using Photon.Core.Rendering;
@@ -25,7 +25,7 @@ public sealed record BenchmarkAccelerationStructure(
 );
 
 /// <summary>
-/// Contains settings that control which scenes and acceleration structures are benchmarked.
+/// Contains settings that control the render dimensions, repetitions, models, and acceleration structures.
 /// </summary>
 /// <param name="ImageWidth">The image width in pixels.</param>
 /// <param name="ImageHeight">The image height in pixels.</param>

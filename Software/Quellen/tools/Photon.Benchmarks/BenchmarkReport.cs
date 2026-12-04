@@ -6,7 +6,7 @@
 namespace Photon.Benchmarks;
 
 /// <summary>
-/// Contains metadata about the environment in which a benchmark report was produced.
+/// Describes the environment in which a benchmark report was produced.
 /// </summary>
 /// <param name="RunAtUtc">The UTC timestamp at which the benchmark started.</param>
 /// <param name="Framework">The description of the installed .NET runtime.</param>
@@ -26,7 +26,7 @@ public sealed record BenchmarkEnvironment(
 );
 
 /// <summary>
-/// Contains aggregate measurements for the complete benchmark run.
+/// Summarizes the configuration and aggregate measurements for a benchmark run.
 /// </summary>
 /// <param name="ImageWidth">The rendered image width in pixels.</param>
 /// <param name="ImageHeight">The rendered image height in pixels.</param>
@@ -44,7 +44,7 @@ public sealed record BenchmarkSummary(
 );
 
 /// <summary>
-/// Contains the benchmark results for all configured models.
+/// Contains the environment, summary, and per-model results for a benchmark run.
 /// </summary>
 /// <param name="Environment">The system environment used for the benchmark.</param>
 /// <param name="Summary">The aggregate measurements for the complete benchmark run.</param>
@@ -56,7 +56,7 @@ public sealed record BenchmarkReport(
 );
 
 /// <summary>
-/// Contains results for all acceleration structures tested with one model.
+/// Contains the results for all acceleration structures tested with one model.
 /// </summary>
 /// <param name="ModelName">The display name of the benchmarked model.</param>
 /// <param name="TriangleCount">The number of triangles in the scene.</param>
@@ -68,7 +68,7 @@ public sealed record ModelBenchmarkResult(
 );
 
 /// <summary>
-/// Aggregated measurements for one acceleration structure on a benchmark scene.
+/// Contains the aggregated measurements for one acceleration structure on a model.
 /// </summary>
 /// <param name="AccelerationStructureName">The name of the acceleration structure implementation.</param>
 /// <param name="AverageAccelerationStructureBuildMilliseconds">The average time to build the acceleration structure, in milliseconds.</param>

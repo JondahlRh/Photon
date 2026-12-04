@@ -21,67 +21,14 @@ public static class Benchmark
     /// <summary>
     /// Runs benchmarks for every configured model and acceleration structure.
     /// </summary>
+    /// <param name="configuration">The settings that define the benchmark cases.</param>
+    /// <returns>The report containing environment details, a summary, and individual results.</returns>
     public static BenchmarkReport RunAll(BenchmarkConfiguration configuration)
     {
         var stopwatch = Stopwatch.StartNew();
-        var modelResults = new List<ModelBenchmarkResult>(configuration.Models.Count);
-        string repositoryRoot = RepositoryPaths.FindRoot();
-        var benchmarkEnvironment = CreateEnvironment();
 
-        foreach ((string modelName, string relativeModelPath) in configuration.Models)
-        {
-            string modelPath = Path.Combine(repositoryRoot, relativeModelPath);
-            Model model = ObjMtlImporter.Load(modelPath).Model;
-
-            var modelBenchmarkResult = RunModel(configuration, modelName, model);
-            modelResults.Add(modelBenchmarkResult);
-        }
-
-        stopwatch.Stop();
-        var summary = CreateSummary(
-            configuration.ImageWidth,
-            configuration.ImageHeight,
-            configuration.Runs,
-            stopwatch.Elapsed,
-            modelResults
-        );
-
-        return new BenchmarkReport(benchmarkEnvironment, summary, modelResults);
-    }
-
-    /// <summary>
-    /// Creates aggregate measurements for the complete benchmark run.
-    /// </summary>
-    /// <param name="imageWidth">The configured render width.</param>
-    /// <param name="imageHeight">The configured render height.</param>
-    /// <param name="runs">The number of benchmark runs.</param>
-    /// <param name="wallClockDuration">The total wall-clock duration of the benchmark run.</param>
-    /// <param name="modelResults">The benchmark results for all models.</param>
-    /// <returns>The aggregate benchmark summary.</returns>
-    private static BenchmarkSummary CreateSummary(
-        int imageWidth,
-        int imageHeight,
-        int runs,
-        TimeSpan wallClockDuration,
-        List<ModelBenchmarkResult> modelResults
-    )
-    {
-        return new BenchmarkSummary(
-            imageWidth,
-            imageHeight,
-            wallClockDuration.TotalMilliseconds,
-            modelResults.Count,
-            modelResults.Count > 0 ? modelResults[0].Results.Count : 0,
-            runs
-        );
-    }
-
-    /// <summary>
-    /// Creates metadata describing the environment used for benchmark execution.
-    /// </summary>
-    private static BenchmarkEnvironment CreateEnvironment()
-    {
-        return new BenchmarkEnvironment(
+        var modelBenchmarkResults = new List<ModelBenchmarkResult>(configuration.Models.Count);
+        var benchmarkEnvironment = new BenchmarkEnvironment(
             DateTimeOffset.UtcNow,
             RuntimeInformation.FrameworkDescription,
             RuntimeInformation.OSDescription,
@@ -90,11 +37,36 @@ public static class Benchmark
             Environment.ProcessorCount,
             GetProcessorName()
         );
+
+        string repositoryRoot = RepositoryPaths.FindRoot();
+        foreach ((string modelName, string relativeModelPath) in configuration.Models)
+        {
+            string modelPath = Path.Combine(repositoryRoot, relativeModelPath);
+            Model model = ObjMtlImporter.Load(modelPath).Model;
+
+            var modelBenchmarkResult = RunModel(configuration, modelName, model);
+            modelBenchmarkResults.Add(modelBenchmarkResult);
+        }
+
+        stopwatch.Stop();
+
+        var summary = new BenchmarkSummary(
+            ImageWidth: configuration.ImageWidth,
+            ImageHeight: configuration.ImageHeight,
+            DurationMilliseconds: stopwatch.Elapsed.TotalMilliseconds,
+            ModelCount: modelBenchmarkResults.Count,
+            AccelerationStructureCount: modelBenchmarkResults.Count > 0
+                ? modelBenchmarkResults[0].Results.Count
+                : 0,
+            RunsPerModelAndAccelerationStructure: configuration.Runs
+        );
+        return new BenchmarkReport(benchmarkEnvironment, summary, modelBenchmarkResults);
     }
 
     /// <summary>
     /// Gets the processor name from operating-system-specific sources when available.
     /// </summary>
+    /// <returns>The processor name, or <c>Unknown</c> when it cannot be determined.</returns>
     private static string GetProcessorName()
     {
         string? processorIdentifier = Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER");
@@ -131,6 +103,7 @@ public static class Benchmark
     /// <param name="configuration">The benchmark configuration.</param>
     /// <param name="modelName">The display name of the model.</param>
     /// <param name="model">The model to render.</param>
+    /// <returns>The results for each configured acceleration structure.</returns>
     private static ModelBenchmarkResult RunModel(
         BenchmarkConfiguration configuration,
         string modelName,
