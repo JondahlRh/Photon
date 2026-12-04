@@ -1,0 +1,41 @@
+// -----------------------------------------------------------------------------
+// Author:        Jondahl Rhenius
+// AI Assistance: Copilot for information & documentation
+// -----------------------------------------------------------------------------
+
+namespace Photon.Benchmarks;
+
+/// <summary>
+/// Contains the benchmark results for all configured models.
+/// </summary>
+/// <param name="Models">The aggregated results for each benchmarked model.</param>
+public sealed record BenchmarkReport(IReadOnlyList<ModelBenchmarkResult> Models);
+
+/// <summary>
+/// Contains results for all acceleration structures tested with one model.
+/// </summary>
+/// <param name="ModelName">The display name of the benchmarked model.</param>
+/// <param name="Results">The results for each acceleration structure.</param>
+public sealed record ModelBenchmarkResult(string ModelName, IReadOnlyList<BenchmarkResult> Results);
+
+/// <summary>
+/// Aggregated measurements for one acceleration structure on a benchmark scene.
+/// </summary>
+/// <param name="AccelerationStructureName">The name of the acceleration structure implementation.</param>
+/// <param name="Width">The rendered image width in pixels.</param>
+/// <param name="Height">The rendered image height in pixels.</param>
+/// <param name="TriangleCount">The number of triangles in the scene.</param>
+/// <param name="MeasuredRunCount">The number of measured renders, excluding warm-up runs.</param>
+/// <param name="AverageAccelerationStructureBuildMilliseconds">The average time to build the acceleration structure, in milliseconds.</param>
+/// <param name="AverageRenderMilliseconds">The average render time, in milliseconds.</param>
+/// <param name="PrimaryRaysPerSecond">The aggregate number of primary rays rendered per second.</param>
+public sealed record BenchmarkResult(
+    string AccelerationStructureName,
+    int Width,
+    int Height,
+    int TriangleCount,
+    int MeasuredRunCount,
+    double AverageAccelerationStructureBuildMilliseconds,
+    double AverageRenderMilliseconds,
+    double PrimaryRaysPerSecond
+);

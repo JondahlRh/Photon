@@ -1,0 +1,79 @@
+{
+  "Models": [
+    {
+      "ModelName": "Cube on plane",
+      "Results": [
+        {
+          "AccelerationStructureName": "BVH",
+          "Width": 1920,
+          "Height": 1080,
+          "TriangleCount": 12,
+          "MeasuredRunCount": 10,
+          "AverageAccelerationStructureBuildMilliseconds": 0.0514,
+          "AverageRenderMilliseconds": 126.6081,
+          "PrimaryRaysPerSecond": 16378097.738
+        },
+        {
+          "AccelerationStructureName": "Brute Force",
+          "Width": 1920,
+          "Height": 1080,
+          "TriangleCount": 12,
+          "MeasuredRunCount": 10,
+          "AverageAccelerationStructureBuildMilliseconds": 0.0192,
+          "AverageRenderMilliseconds": 217.2477,
+          "PrimaryRaysPerSecond": 9544863.3896
+        }
+      ]
+    },
+    {
+      "ModelName": "Cube",
+      "Results": [
+        {
+          "AccelerationStructureName": "BVH",
+          "Width": 1920,
+          "Height": 1080,
+          "TriangleCount": 12,
+          "MeasuredRunCount": 10,
+          "AverageAccelerationStructureBuildMilliseconds": 0.0344,
+          "AverageRenderMilliseconds": 184.8846,
+          "PrimaryRaysPerSecond": 11215642.9661
+        },
+        {
+          "AccelerationStructureName": "Brute Force",
+          "Width": 1920,
+          "Height": 1080,
+          "TriangleCount": 12,
+          "MeasuredRunCount": 10,
+          "AverageAccelerationStructureBuildMilliseconds": 0.0143,
+          "AverageRenderMilliseconds": 223.5814,
+          "PrimaryRaysPerSecond": 9274476.1907
+        }
+      ]
+    },
+    {
+      "ModelName": "Rocket",
+      "Results": [
+        {
+          "AccelerationStructureName": "BVH",
+          "Width": 1920,
+          "Height": 1080,
+          "TriangleCount": 84,
+          "MeasuredRunCount": 10,
+          "AverageAccelerationStructureBuildMilliseconds": 0.085,
+          "AverageRenderMilliseconds": 157.6928,
+          "PrimaryRaysPerSecond": 13149620.8196
+        },
+        {
+          "AccelerationStructureName": "Brute Force",
+          "Width": 1920,
+          "Height": 1080,
+          "TriangleCount": 84,
+          "MeasuredRunCount": 10,
+          "AverageAccelerationStructureBuildMilliseconds": 0.0177,
+          "AverageRenderMilliseconds": 1200.9473,
+          "PrimaryRaysPerSecond": 1726636.9209
+        }
+      ]
+    }
+  ]
+}
