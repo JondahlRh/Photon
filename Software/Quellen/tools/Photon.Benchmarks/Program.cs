@@ -41,7 +41,7 @@ internal static partial class Program
     };
 
     /// <summary>
-    /// Runs all configured benchmarks and writes the report to the repository root.
+    /// Runs all configured benchmarks and writes the report to the local artifacts directory.
     /// </summary>
     /// <param name="args">Command-line arguments.</param>
     public static void Main(string[] args)
@@ -49,7 +49,13 @@ internal static partial class Program
         BenchmarkReport report = Benchmark.RunAll(_benchmarkConfiguration);
 
         string json = JsonSerializer.Serialize(report, _jsonSerializerOptions);
-        string outputPath = Path.Combine(RepositoryPaths.FindRoot(), "benchmark-results.json");
+        string outputDirectory = Path.Combine(
+            RepositoryPaths.FindRoot(),
+            "artifacts",
+            "benchmarks"
+        );
+        Directory.CreateDirectory(outputDirectory);
+        string outputPath = Path.Combine(outputDirectory, "benchmark-results.json");
         File.WriteAllText(outputPath, json);
         Console.WriteLine($"Benchmark report written to {outputPath}");
     }
