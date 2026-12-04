@@ -22,20 +22,32 @@ public sealed class RayTracer : IRenderer
     private readonly ILightingModel _lightingModel;
 
     /// <summary>
+    /// Creates the acceleration structure used to intersect rays with a scene.
+    /// </summary>
+    private readonly Func<Scene, IAccelerationStructure> _createAccelerationStructure;
+
+    /// <summary>
     /// Initializes a new ray tracer that lights surfaces with <see cref="PhongLighting"/>.
     /// </summary>
-    public RayTracer()
-        : this(new PhongLighting()) { }
+    public RayTracer(Func<Scene, IAccelerationStructure> createAccelerationStructure)
+        : this(new PhongLighting(), createAccelerationStructure) { }
 
     /// <summary>
     /// Initializes a new ray tracer with the given lighting model.
     /// </summary>
     /// <param name="lightingModel">Calculates the color at each visible surface point.</param>
+    /// <param name="createAccelerationStructure">Creates the acceleration structure used to intersect rays with a scene.</param>
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="lightingModel"/> is null.</exception>
-    public RayTracer(ILightingModel lightingModel)
+    public RayTracer(
+        ILightingModel lightingModel,
+        Func<Scene, IAccelerationStructure> createAccelerationStructure
+    )
     {
         ArgumentNullException.ThrowIfNull(lightingModel);
+        ArgumentNullException.ThrowIfNull(createAccelerationStructure);
+
         _lightingModel = lightingModel;
+        _createAccelerationStructure = createAccelerationStructure;
     }
 
     /// <inheritdoc/>
@@ -58,9 +70,9 @@ public sealed class RayTracer : IRenderer
             );
         }
 
-        var bvhStopwatch = Stopwatch.StartNew();
-        var accelerationStructure = new Bvh(scene);
-        bvhStopwatch.Stop();
+        var accelerationStructureStopwatch = Stopwatch.StartNew();
+        var accelerationStructure = _createAccelerationStructure(scene);
+        accelerationStructureStopwatch.Stop();
 
         var renderStopwatch = Stopwatch.StartNew();
 
@@ -100,7 +112,7 @@ public sealed class RayTracer : IRenderer
             target.Width,
             target.Height,
             scene.Model.TriangleCount,
-            bvhStopwatch.Elapsed,
+            accelerationStructureStopwatch.Elapsed,
             renderStopwatch.Elapsed,
             (long)target.Width * target.Height
         );

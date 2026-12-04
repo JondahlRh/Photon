@@ -17,41 +17,42 @@ var renderSettings = new RenderSettings(new Vector3(0.5f, 0.5f, 0.5f));
 var frameBuffer = new FrameBuffer(scene.Camera.Width, scene.Camera.Height);
 
 // render
-var renderer = new RayTracer();
+var renderer = new RayTracer(AccelerationStructureFactory.CreateBvh);
+
 // Warm up the renderer so JIT compilation does not affect the measured runs.
 renderer.Render(scene, renderSettings, frameBuffer, CancellationToken.None);
 
 var maxRuns = 10;
 
-var totalRuntimeBvh = 0.0;
+var totalRuntimeAccelerationStructure = 0.0;
 var totalRuntimeRender = 0.0;
 long totalRayCount = 0;
 for (int i = 0; i < maxRuns; i++)
 {
-    var statistics = renderer.Render(
-        scene,
-        renderSettings,
-        frameBuffer,
-        CancellationToken.None
-    );
+    var statistics = renderer.Render(scene, renderSettings, frameBuffer, CancellationToken.None);
 
-    totalRuntimeBvh += statistics.BvhBuildTime.TotalMilliseconds;
+    totalRuntimeAccelerationStructure += statistics
+        .AccelerationStructureBuildTime
+        .TotalMilliseconds;
     totalRuntimeRender += statistics.RenderTime.TotalMilliseconds;
     totalRayCount += statistics.RayCount;
 }
 
-var averageRuntimeBvh = totalRuntimeBvh / maxRuns;
+var averageRuntimeAccelerationStructure = totalRuntimeAccelerationStructure / maxRuns;
 var averageRuntimeRender = totalRuntimeRender / maxRuns;
-var raysPerSecond =
-    totalRuntimeRender > 0 ? totalRayCount / (totalRuntimeRender / 1000.0) : 0.0;
+var raysPerSecond = totalRuntimeRender > 0 ? totalRayCount / (totalRuntimeRender / 1000.0) : 0.0;
 
 // log metrics
 Console.WriteLine($"Scene: {Path.GetFileName(objPath)}");
 Console.WriteLine($"Resolution: {camera.Width}x{camera.Height}");
 Console.WriteLine($"Triangles: {model.TriangleCount}");
 Console.WriteLine($"Measured runs: {maxRuns} (after one warm-up)");
-Console.WriteLine($"Average BVH build: {averageRuntimeBvh:F2} ms");
+Console.WriteLine(
+    $"Average AccelerationStructure build: {averageRuntimeAccelerationStructure:F2} ms"
+);
 Console.WriteLine($"Average render: {averageRuntimeRender:F2} ms");
 Console.WriteLine($"Aggregate primary rays/s: {raysPerSecond:F0}");
-Console.WriteLine($"Total BVH runtime: {totalRuntimeBvh:F2} ms");
+Console.WriteLine(
+    $"Total AccelerationStructure runtime: {totalRuntimeAccelerationStructure:F2} ms"
+);
 Console.WriteLine($"Total render runtime: {totalRuntimeRender:F2} ms");
