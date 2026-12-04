@@ -52,8 +52,11 @@ public static class BenchmarkRunner
                 .TotalMilliseconds;
             totalRuntimeRender += statistics.RenderTime.TotalMilliseconds;
             totalRayCount += statistics.RayCount;
-        }
 
+            Console.WriteLine(
+                $"Benchmark completed: {accelerationStructureName} - Run {i + 1}/{TotalRuns}"
+            );
+        }
         return new BenchmarkResult(
             accelerationStructureName,
             Math.Round(totalRuntimeAccelerationStructure / TotalRuns, 4),
