@@ -34,8 +34,8 @@ public static class Benchmark
     private static readonly (string Name, string Path)[] _models =
     [
         ("Cube on plane", "examples/cube-on-plane.obj"),
-        ("Cube", "examples/cube.obj"),
         ("Rocket", "examples/rocket.obj"),
+        ("Cube", "examples/plane1.obj"),
     ];
 
     /// <summary>
