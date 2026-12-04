@@ -19,6 +19,16 @@ namespace Photon.Benchmarks;
 public static class Benchmark
 {
     /// <summary>
+    /// The width of benchmark render frames, in pixels.
+    /// </summary>
+    private static readonly int _imageWidth = 1920;
+
+    /// <summary>
+    /// The height of benchmark render frames, in pixels.
+    /// </summary>
+    private static readonly int _imageHeight = 1080;
+
+    /// <summary>
     /// The paths to the OBJ files used for benchmarking.
     /// </summary>
     private static readonly (string Name, string Path)[] _models =
@@ -76,26 +86,13 @@ public static class Benchmark
         List<ModelBenchmarkResult> modelResults
     )
     {
-        int accelerationStructureCount = modelResults.Count > 0 ? modelResults[0].Results.Count : 0;
-        int measuredRenderCount = 0;
-        long totalPrimaryRayCount = 0;
-
-        foreach (ModelBenchmarkResult modelResult in modelResults)
-        {
-            foreach (BenchmarkResult result in modelResult.Results)
-            {
-                measuredRenderCount += result.MeasuredRunCount;
-                totalPrimaryRayCount +=
-                    (long)result.Width * result.Height * result.MeasuredRunCount;
-            }
-        }
-
         return new BenchmarkSummary(
+            _imageWidth,
+            _imageHeight,
             wallClockDuration.TotalMilliseconds,
             modelResults.Count,
-            accelerationStructureCount,
-            measuredRenderCount,
-            totalPrimaryRayCount
+            modelResults.Count > 0 ? modelResults[0].Results.Count : 0,
+            BenchmarkRunner.TotalRuns
         );
     }
 
@@ -155,7 +152,7 @@ public static class Benchmark
     /// <param name="model">The model to render.</param>
     private static ModelBenchmarkResult RunModel(string modelName, Model model)
     {
-        var camera = Camera.FrameBounds(model.Bounds, 1920, 1080);
+        var camera = Camera.FrameBounds(model.Bounds, _imageWidth, _imageHeight);
         var lighting = new Lighting(new Vector3(0.1f, 0.1f, 0.1f), []);
         var scene = new Scene(model, lighting, camera);
         var renderSettings = new RenderSettings(new Vector3(0.5f, 0.5f, 0.5f));
@@ -181,6 +178,10 @@ public static class Benchmark
             accelerationStructureResults.Add(benchmarkResult);
         }
 
-        return new ModelBenchmarkResult(modelName, accelerationStructureResults);
+        return new ModelBenchmarkResult(
+            modelName,
+            model.TriangleCount,
+            accelerationStructureResults
+        );
     }
 }

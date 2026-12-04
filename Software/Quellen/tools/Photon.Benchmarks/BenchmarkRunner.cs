@@ -13,7 +13,7 @@ namespace Photon.Benchmarks;
 public static class BenchmarkRunner
 {
     /// <summary>The number of measured benchmark runs.</summary>
-    private static readonly int _totalRuns = 10;
+    public static readonly int TotalRuns = 10;
 
     /// <summary>Runs the benchmark with the specified acceleration structure factory.</summary>
     /// <param name="accelerationStructureName">The display name of the acceleration structure.</param>
@@ -38,7 +38,7 @@ public static class BenchmarkRunner
         var totalRuntimeRender = 0.0;
         var totalRayCount = 0L;
 
-        for (int i = 0; i < _totalRuns; i++)
+        for (int i = 0; i < TotalRuns; i++)
         {
             var statistics = renderer.Render(
                 scene,
@@ -56,12 +56,8 @@ public static class BenchmarkRunner
 
         return new BenchmarkResult(
             accelerationStructureName,
-            scene.Camera.Width,
-            scene.Camera.Height,
-            scene.Model.TriangleCount,
-            _totalRuns,
-            Math.Round(totalRuntimeAccelerationStructure / _totalRuns, 4),
-            Math.Round(totalRuntimeRender / _totalRuns, 4),
+            Math.Round(totalRuntimeAccelerationStructure / TotalRuns, 4),
+            Math.Round(totalRuntimeRender / TotalRuns, 4),
             totalRuntimeRender > 0
                 ? Math.Round(totalRayCount / (totalRuntimeRender / 1000.0), 4)
                 : 0.0

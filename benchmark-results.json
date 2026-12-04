@@ -1,6 +1,6 @@
 {
   "Environment": {
-    "RunAtUtc": "2026-12-04T12:18:16.2062951+00:00",
+    "RunAtUtc": "2026-12-04T14:17:31.9346212+00:00",
     "Framework": ".NET 10.0.11",
     "OperatingSystem": "Ubuntu 24.04.4 LTS",
     "OsArchitecture": "X64",
@@ -9,85 +9,65 @@
     "ProcessorName": "AMD EPYC-Genoa Processor"
   },
   "Summary": {
-    "DurationMilliseconds": 23480.3942,
+    "ImageWidth": 1920,
+    "ImageHeight": 1080,
+    "DurationMilliseconds": 23493.7488,
     "ModelCount": 3,
     "AccelerationStructureCount": 2,
-    "RenderCount": 60,
-    "PrimaryRayCount": 124416000
+    "RunsPerModelAndAccelerationStructure": 10
   },
   "Models": [
     {
       "ModelName": "Cube on plane",
+      "TriangleCount": 12,
       "Results": [
         {
           "AccelerationStructureName": "BVH",
-          "Width": 1920,
-          "Height": 1080,
-          "TriangleCount": 12,
-          "MeasuredRunCount": 10,
-          "AverageAccelerationStructureBuildMilliseconds": 0.0502,
-          "AverageRenderMilliseconds": 128.5248,
-          "PrimaryRaysPerSecond": 16133857.4866
+          "AverageAccelerationStructureBuildMilliseconds": 0.0595,
+          "AverageRenderMilliseconds": 121.9168,
+          "PrimaryRaysPerSecond": 17008316.2431
         },
         {
           "AccelerationStructureName": "Brute Force",
-          "Width": 1920,
-          "Height": 1080,
-          "TriangleCount": 12,
-          "MeasuredRunCount": 10,
-          "AverageAccelerationStructureBuildMilliseconds": 0.0207,
-          "AverageRenderMilliseconds": 209.7521,
-          "PrimaryRaysPerSecond": 9885953.4932
+          "AverageAccelerationStructureBuildMilliseconds": 0.0206,
+          "AverageRenderMilliseconds": 209.9812,
+          "PrimaryRaysPerSecond": 9875169.7771
         }
       ]
     },
     {
       "ModelName": "Cube",
+      "TriangleCount": 12,
       "Results": [
         {
           "AccelerationStructureName": "BVH",
-          "Width": 1920,
-          "Height": 1080,
-          "TriangleCount": 12,
-          "MeasuredRunCount": 10,
-          "AverageAccelerationStructureBuildMilliseconds": 0.0398,
-          "AverageRenderMilliseconds": 186.4789,
-          "PrimaryRaysPerSecond": 11119756.7124
+          "AverageAccelerationStructureBuildMilliseconds": 0.0371,
+          "AverageRenderMilliseconds": 186.3716,
+          "PrimaryRaysPerSecond": 11126159.3036
         },
         {
           "AccelerationStructureName": "Brute Force",
-          "Width": 1920,
-          "Height": 1080,
-          "TriangleCount": 12,
-          "MeasuredRunCount": 10,
-          "AverageAccelerationStructureBuildMilliseconds": 0.0139,
-          "AverageRenderMilliseconds": 225.4509,
-          "PrimaryRaysPerSecond": 9197566.8497
+          "AverageAccelerationStructureBuildMilliseconds": 0.0135,
+          "AverageRenderMilliseconds": 225.498,
+          "PrimaryRaysPerSecond": 9195646.1525
         }
       ]
     },
     {
       "ModelName": "Rocket",
+      "TriangleCount": 84,
       "Results": [
         {
           "AccelerationStructureName": "BVH",
-          "Width": 1920,
-          "Height": 1080,
-          "TriangleCount": 84,
-          "MeasuredRunCount": 10,
-          "AverageAccelerationStructureBuildMilliseconds": 0.0874,
-          "AverageRenderMilliseconds": 158.4715,
-          "PrimaryRaysPerSecond": 13085000.189
+          "AverageAccelerationStructureBuildMilliseconds": 0.0808,
+          "AverageRenderMilliseconds": 161.5461,
+          "PrimaryRaysPerSecond": 12835962.0871
         },
         {
           "AccelerationStructureName": "Brute Force",
-          "Width": 1920,
-          "Height": 1080,
-          "TriangleCount": 84,
-          "MeasuredRunCount": 10,
-          "AverageAccelerationStructureBuildMilliseconds": 0.0164,
-          "AverageRenderMilliseconds": 1173.4424,
-          "PrimaryRaysPerSecond": 1767108.4364
+          "AverageAccelerationStructureBuildMilliseconds": 0.0138,
+          "AverageRenderMilliseconds": 1186.3307,
+          "PrimaryRaysPerSecond": 1747910.551
         }
       ]
     }

@@ -28,17 +28,19 @@ public sealed record BenchmarkEnvironment(
 /// <summary>
 /// Contains aggregate measurements for the complete benchmark run.
 /// </summary>
+/// <param name="ImageWidth">The rendered image width in pixels.</param>
+/// <param name="ImageHeight">The rendered image height in pixels.</param>
 /// <param name="DurationMilliseconds">The elapsed benchmark execution time, including setup and warm-up renders.</param>
 /// <param name="ModelCount">The number of models tested.</param>
 /// <param name="AccelerationStructureCount">The number of acceleration structures tested.</param>
-/// <param name="RenderCount">The total number of render passes.</param>
-/// <param name="PrimaryRayCount">The total number of primary rays traced in measured render passes.</param>
+/// <param name="RunsPerModelAndAccelerationStructure">The number of runs per model and acceleration structure.</param>
 public sealed record BenchmarkSummary(
+    int ImageWidth,
+    int ImageHeight,
     double DurationMilliseconds,
     int ModelCount,
     int AccelerationStructureCount,
-    int RenderCount,
-    long PrimaryRayCount
+    int RunsPerModelAndAccelerationStructure
 );
 
 /// <summary>
@@ -57,26 +59,23 @@ public sealed record BenchmarkReport(
 /// Contains results for all acceleration structures tested with one model.
 /// </summary>
 /// <param name="ModelName">The display name of the benchmarked model.</param>
+/// <param name="TriangleCount">The number of triangles in the scene.</param>
 /// <param name="Results">The results for each acceleration structure.</param>
-public sealed record ModelBenchmarkResult(string ModelName, IReadOnlyList<BenchmarkResult> Results);
+public sealed record ModelBenchmarkResult(
+    string ModelName,
+    int TriangleCount,
+    IReadOnlyList<BenchmarkResult> Results
+);
 
 /// <summary>
 /// Aggregated measurements for one acceleration structure on a benchmark scene.
 /// </summary>
 /// <param name="AccelerationStructureName">The name of the acceleration structure implementation.</param>
-/// <param name="Width">The rendered image width in pixels.</param>
-/// <param name="Height">The rendered image height in pixels.</param>
-/// <param name="TriangleCount">The number of triangles in the scene.</param>
-/// <param name="MeasuredRunCount">The number of measured renders, excluding warm-up runs.</param>
 /// <param name="AverageAccelerationStructureBuildMilliseconds">The average time to build the acceleration structure, in milliseconds.</param>
 /// <param name="AverageRenderMilliseconds">The average render time, in milliseconds.</param>
 /// <param name="PrimaryRaysPerSecond">The aggregate number of primary rays rendered per second.</param>
 public sealed record BenchmarkResult(
     string AccelerationStructureName,
-    int Width,
-    int Height,
-    int TriangleCount,
-    int MeasuredRunCount,
     double AverageAccelerationStructureBuildMilliseconds,
     double AverageRenderMilliseconds,
     double PrimaryRaysPerSecond
