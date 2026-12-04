@@ -1,4 +1,20 @@
 {
+  "Environment": {
+    "RunAtUtc": "2026-12-04T12:18:16.2062951+00:00",
+    "Framework": ".NET 10.0.11",
+    "OperatingSystem": "Ubuntu 24.04.4 LTS",
+    "OsArchitecture": "X64",
+    "ProcessArchitecture": "X64",
+    "ProcessorCount": 4,
+    "ProcessorName": "AMD EPYC-Genoa Processor"
+  },
+  "Summary": {
+    "DurationMilliseconds": 23480.3942,
+    "ModelCount": 3,
+    "AccelerationStructureCount": 2,
+    "RenderCount": 60,
+    "PrimaryRayCount": 124416000
+  },
   "Models": [
     {
       "ModelName": "Cube on plane",
@@ -9,9 +25,9 @@
           "Height": 1080,
           "TriangleCount": 12,
           "MeasuredRunCount": 10,
-          "AverageAccelerationStructureBuildMilliseconds": 0.0514,
-          "AverageRenderMilliseconds": 126.6081,
-          "PrimaryRaysPerSecond": 16378097.738
+          "AverageAccelerationStructureBuildMilliseconds": 0.0502,
+          "AverageRenderMilliseconds": 128.5248,
+          "PrimaryRaysPerSecond": 16133857.4866
         },
         {
           "AccelerationStructureName": "Brute Force",
@@ -19,9 +35,9 @@
           "Height": 1080,
           "TriangleCount": 12,
           "MeasuredRunCount": 10,
-          "AverageAccelerationStructureBuildMilliseconds": 0.0192,
-          "AverageRenderMilliseconds": 217.2477,
-          "PrimaryRaysPerSecond": 9544863.3896
+          "AverageAccelerationStructureBuildMilliseconds": 0.0207,
+          "AverageRenderMilliseconds": 209.7521,
+          "PrimaryRaysPerSecond": 9885953.4932
         }
       ]
     },
@@ -34,9 +50,9 @@
           "Height": 1080,
           "TriangleCount": 12,
           "MeasuredRunCount": 10,
-          "AverageAccelerationStructureBuildMilliseconds": 0.0344,
-          "AverageRenderMilliseconds": 184.8846,
-          "PrimaryRaysPerSecond": 11215642.9661
+          "AverageAccelerationStructureBuildMilliseconds": 0.0398,
+          "AverageRenderMilliseconds": 186.4789,
+          "PrimaryRaysPerSecond": 11119756.7124
         },
         {
           "AccelerationStructureName": "Brute Force",
@@ -44,9 +60,9 @@
           "Height": 1080,
           "TriangleCount": 12,
           "MeasuredRunCount": 10,
-          "AverageAccelerationStructureBuildMilliseconds": 0.0143,
-          "AverageRenderMilliseconds": 223.5814,
-          "PrimaryRaysPerSecond": 9274476.1907
+          "AverageAccelerationStructureBuildMilliseconds": 0.0139,
+          "AverageRenderMilliseconds": 225.4509,
+          "PrimaryRaysPerSecond": 9197566.8497
         }
       ]
     },
@@ -59,9 +75,9 @@
           "Height": 1080,
           "TriangleCount": 84,
           "MeasuredRunCount": 10,
-          "AverageAccelerationStructureBuildMilliseconds": 0.085,
-          "AverageRenderMilliseconds": 157.6928,
-          "PrimaryRaysPerSecond": 13149620.8196
+          "AverageAccelerationStructureBuildMilliseconds": 0.0874,
+          "AverageRenderMilliseconds": 158.4715,
+          "PrimaryRaysPerSecond": 13085000.189
         },
         {
           "AccelerationStructureName": "Brute Force",
@@ -69,9 +85,9 @@
           "Height": 1080,
           "TriangleCount": 84,
           "MeasuredRunCount": 10,
-          "AverageAccelerationStructureBuildMilliseconds": 0.0177,
-          "AverageRenderMilliseconds": 1200.9473,
-          "PrimaryRaysPerSecond": 1726636.9209
+          "AverageAccelerationStructureBuildMilliseconds": 0.0164,
+          "AverageRenderMilliseconds": 1173.4424,
+          "PrimaryRaysPerSecond": 1767108.4364
         }
       ]
     }

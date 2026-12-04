@@ -26,12 +26,30 @@ public sealed record BenchmarkEnvironment(
 );
 
 /// <summary>
+/// Contains aggregate measurements for the complete benchmark run.
+/// </summary>
+/// <param name="DurationMilliseconds">The elapsed benchmark execution time, including setup and warm-up renders.</param>
+/// <param name="ModelCount">The number of models tested.</param>
+/// <param name="AccelerationStructureCount">The number of acceleration structures tested.</param>
+/// <param name="RenderCount">The total number of render passes.</param>
+/// <param name="PrimaryRayCount">The total number of primary rays traced in measured render passes.</param>
+public sealed record BenchmarkSummary(
+    double DurationMilliseconds,
+    int ModelCount,
+    int AccelerationStructureCount,
+    int RenderCount,
+    long PrimaryRayCount
+);
+
+/// <summary>
 /// Contains the benchmark results for all configured models.
 /// </summary>
 /// <param name="Environment">The system environment used for the benchmark.</param>
+/// <param name="Summary">The aggregate measurements for the complete benchmark run.</param>
 /// <param name="Models">The aggregated results for each benchmarked model.</param>
 public sealed record BenchmarkReport(
     BenchmarkEnvironment Environment,
+    BenchmarkSummary Summary,
     IReadOnlyList<ModelBenchmarkResult> Models
 );
 

@@ -3,6 +3,7 @@
 // AI Assistance: Copilot for information & documentation
 // -----------------------------------------------------------------------------
 
+using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Photon.Core.Imaging;
@@ -44,6 +45,7 @@ public static class Benchmark
     /// </summary>
     public static BenchmarkReport RunAll()
     {
+        var stopwatch = Stopwatch.StartNew();
         var modelResults = new List<ModelBenchmarkResult>(_models.Length);
         string repositoryRoot = RepositoryPaths.FindRoot();
         var benchmarkEnvironment = CreateEnvironment();
@@ -57,7 +59,44 @@ public static class Benchmark
             modelResults.Add(modelBenchmarkResult);
         }
 
-        return new BenchmarkReport(benchmarkEnvironment, modelResults);
+        stopwatch.Stop();
+        var summary = CreateSummary(stopwatch.Elapsed, modelResults);
+
+        return new BenchmarkReport(benchmarkEnvironment, summary, modelResults);
+    }
+
+    /// <summary>
+    /// Creates aggregate measurements for the complete benchmark run.
+    /// </summary>
+    /// <param name="wallClockDuration">The total wall-clock duration of the benchmark run.</param>
+    /// <param name="modelResults">The benchmark results for all models.</param>
+    /// <returns>The aggregate benchmark summary.</returns>
+    private static BenchmarkSummary CreateSummary(
+        TimeSpan wallClockDuration,
+        List<ModelBenchmarkResult> modelResults
+    )
+    {
+        int accelerationStructureCount = modelResults.Count > 0 ? modelResults[0].Results.Count : 0;
+        int measuredRenderCount = 0;
+        long totalPrimaryRayCount = 0;
+
+        foreach (ModelBenchmarkResult modelResult in modelResults)
+        {
+            foreach (BenchmarkResult result in modelResult.Results)
+            {
+                measuredRenderCount += result.MeasuredRunCount;
+                totalPrimaryRayCount +=
+                    (long)result.Width * result.Height * result.MeasuredRunCount;
+            }
+        }
+
+        return new BenchmarkSummary(
+            wallClockDuration.TotalMilliseconds,
+            modelResults.Count,
+            accelerationStructureCount,
+            measuredRenderCount,
+            totalPrimaryRayCount
+        );
     }
 
     /// <summary>
