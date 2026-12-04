@@ -4,6 +4,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Photon.Core.Imaging;
 using Photon.Core.InputOutput;
 using Photon.Core.Rendering;
@@ -45,6 +46,7 @@ public static class Benchmark
     {
         var modelResults = new List<ModelBenchmarkResult>(_models.Length);
         string repositoryRoot = RepositoryPaths.FindRoot();
+        var benchmarkEnvironment = CreateEnvironment();
 
         foreach ((string modelName, string relativeModelPath) in _models)
         {
@@ -55,7 +57,56 @@ public static class Benchmark
             modelResults.Add(modelBenchmarkResult);
         }
 
-        return new BenchmarkReport(modelResults);
+        return new BenchmarkReport(benchmarkEnvironment, modelResults);
+    }
+
+    /// <summary>
+    /// Creates metadata describing the environment used for benchmark execution.
+    /// </summary>
+    private static BenchmarkEnvironment CreateEnvironment()
+    {
+        return new BenchmarkEnvironment(
+            DateTimeOffset.UtcNow,
+            RuntimeInformation.FrameworkDescription,
+            RuntimeInformation.OSDescription,
+            RuntimeInformation.OSArchitecture.ToString(),
+            RuntimeInformation.ProcessArchitecture.ToString(),
+            Environment.ProcessorCount,
+            GetProcessorName()
+        );
+    }
+
+    /// <summary>
+    /// Gets the processor name from operating-system-specific sources when available.
+    /// </summary>
+    private static string GetProcessorName()
+    {
+        string? processorIdentifier = Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER");
+        if (!string.IsNullOrWhiteSpace(processorIdentifier))
+        {
+            return processorIdentifier;
+        }
+
+        const string cpuInfoPath = "/proc/cpuinfo";
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) && File.Exists(cpuInfoPath))
+        {
+            foreach (string line in File.ReadLines(cpuInfoPath))
+            {
+                const string modelNamePrefix = "model name";
+                int separatorIndex = line.IndexOf(':');
+                if (
+                    separatorIndex > 0
+                    && line[..separatorIndex]
+                        .Trim()
+                        .Equals(modelNamePrefix, StringComparison.OrdinalIgnoreCase)
+                )
+                {
+                    return line[(separatorIndex + 1)..].Trim();
+                }
+            }
+        }
+
+        return "Unknown";
     }
 
     /// <summary>

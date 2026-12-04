@@ -6,10 +6,34 @@
 namespace Photon.Benchmarks;
 
 /// <summary>
+/// Contains metadata about the environment in which a benchmark report was produced.
+/// </summary>
+/// <param name="RunAtUtc">The UTC timestamp at which the benchmark started.</param>
+/// <param name="Framework">The description of the installed .NET runtime.</param>
+/// <param name="OperatingSystem">The operating system description.</param>
+/// <param name="OsArchitecture">The operating system architecture.</param>
+/// <param name="ProcessArchitecture">The process architecture.</param>
+/// <param name="ProcessorCount">The number of logical processors available to the process.</param>
+/// <param name="ProcessorName">The processor name reported by the operating system, if available.</param>
+public sealed record BenchmarkEnvironment(
+    DateTimeOffset RunAtUtc,
+    string Framework,
+    string OperatingSystem,
+    string OsArchitecture,
+    string ProcessArchitecture,
+    int ProcessorCount,
+    string ProcessorName
+);
+
+/// <summary>
 /// Contains the benchmark results for all configured models.
 /// </summary>
+/// <param name="Environment">The system environment used for the benchmark.</param>
 /// <param name="Models">The aggregated results for each benchmarked model.</param>
-public sealed record BenchmarkReport(IReadOnlyList<ModelBenchmarkResult> Models);
+public sealed record BenchmarkReport(
+    BenchmarkEnvironment Environment,
+    IReadOnlyList<ModelBenchmarkResult> Models
+);
 
 /// <summary>
 /// Contains results for all acceleration structures tested with one model.
