@@ -35,7 +35,7 @@ public static class Benchmark
     [
         ("Cube on plane", "examples/cube-on-plane.obj"),
         ("Rocket", "examples/rocket.obj"),
-        ("Cube", "examples/plane1.obj"),
+        ("Cube", "examples/shuttle.obj"),
     ];
 
     /// <summary>
