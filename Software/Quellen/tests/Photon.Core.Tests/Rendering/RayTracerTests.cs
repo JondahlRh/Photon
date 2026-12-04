@@ -182,13 +182,19 @@ public sealed class RayTracerTests
 
         new RayTracer().Render(
             scene,
-            _settings with { MaxDegreeOfParallelism = 1 },
+            _settings with
+            {
+                MaxDegreeOfParallelism = 1,
+            },
             singleThreadTarget,
             TestContext.Current.CancellationToken
         );
         new RayTracer().Render(
             scene,
-            _settings with { MaxDegreeOfParallelism = -1 },
+            _settings with
+            {
+                MaxDegreeOfParallelism = -1,
+            },
             parallelTarget,
             TestContext.Current.CancellationToken
         );
@@ -232,7 +238,10 @@ public sealed class RayTracerTests
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new RayTracer().Render(
                 scene,
-                _settings with { MaxDegreeOfParallelism = maxDegreeOfParallelism },
+                _settings with
+                {
+                    MaxDegreeOfParallelism = maxDegreeOfParallelism,
+                },
                 target,
                 TestContext.Current.CancellationToken
             )
