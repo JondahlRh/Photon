@@ -23,7 +23,7 @@ public static class BenchmarkRunner
     /// <param name="frameBuffer">The frame buffer used for rendering.</param>
     public static BenchmarkResult Run(
         string accelerationStructureName,
-        Func<Scene, IAccelerationStructure> createAccelerationStructure,
+        AccelerationStructureCreator createAccelerationStructure,
         Scene scene,
         RenderSettings renderSettings,
         FrameBuffer frameBuffer

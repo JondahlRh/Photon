@@ -10,6 +10,13 @@ namespace Photon.Core.Rendering;
 /// <summary>
 /// Creates an acceleration structure for a scene.
 /// </summary>
+/// <param name="scene">The scene used to create the acceleration structure.</param>
+/// <returns>The created acceleration structure.</returns>
+public delegate IAccelerationStructure AccelerationStructureCreator(Scene scene);
+
+/// <summary>
+/// Creates an acceleration structure for a scene.
+/// </summary>
 public class AccelerationStructureFactory
 {
     /// <summary>

@@ -224,7 +224,7 @@ public sealed class RayTracerTests
 
     private static FrameBuffer Render(
         Scene scene,
-        Func<Scene, IAccelerationStructure> createAccelerationStructure
+        AccelerationStructureCreator createAccelerationStructure
     )
     {
         var target = new FrameBuffer(Size, Size);

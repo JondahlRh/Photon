@@ -43,7 +43,7 @@ public static class Benchmark
     /// </summary>
     private static readonly (
         string Name,
-        Func<Scene, IAccelerationStructure> CreateAccelerationStructure
+        AccelerationStructureCreator CreateAccelerationStructure
     )[] _accelerationStructures =
     [
         ("BVH", AccelerationStructureFactory.CreateBvh),
@@ -164,7 +164,7 @@ public static class Benchmark
         foreach (
             (
                 string accelerationStructureName,
-                Func<Scene, IAccelerationStructure> createAccelerationStructure
+                AccelerationStructureCreator createAccelerationStructure
             ) in _accelerationStructures
         )
         {

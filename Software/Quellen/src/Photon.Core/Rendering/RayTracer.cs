@@ -24,12 +24,12 @@ public sealed class RayTracer : IRenderer
     /// <summary>
     /// Creates the acceleration structure used to intersect rays with a scene.
     /// </summary>
-    private readonly Func<Scene, IAccelerationStructure> _createAccelerationStructure;
+    private readonly AccelerationStructureCreator _createAccelerationStructure;
 
     /// <summary>
     /// Initializes a new ray tracer that lights surfaces with <see cref="PhongLighting"/>.
     /// </summary>
-    public RayTracer(Func<Scene, IAccelerationStructure> createAccelerationStructure)
+    public RayTracer(AccelerationStructureCreator createAccelerationStructure)
         : this(new PhongLighting(), createAccelerationStructure) { }
 
     /// <summary>
@@ -40,7 +40,7 @@ public sealed class RayTracer : IRenderer
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="lightingModel"/> is null.</exception>
     public RayTracer(
         ILightingModel lightingModel,
-        Func<Scene, IAccelerationStructure> createAccelerationStructure
+        AccelerationStructureCreator createAccelerationStructure
     )
     {
         ArgumentNullException.ThrowIfNull(lightingModel);
