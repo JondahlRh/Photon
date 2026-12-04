@@ -19,58 +19,32 @@ namespace Photon.Benchmarks;
 public static class Benchmark
 {
     /// <summary>
-    /// The width of benchmark render frames, in pixels.
-    /// </summary>
-    private static readonly int _imageWidth = 1920;
-
-    /// <summary>
-    /// The height of benchmark render frames, in pixels.
-    /// </summary>
-    private static readonly int _imageHeight = 1080;
-
-    /// <summary>
-    /// The paths to the OBJ files used for benchmarking.
-    /// </summary>
-    private static readonly (string Name, string Path)[] _models =
-    [
-        ("Cube on plane", "examples/cube-on-plane.obj"),
-        ("Rocket", "examples/rocket.obj"),
-        ("Cube", "examples/shuttle.obj"),
-    ];
-
-    /// <summary>
-    /// The acceleration structure implementations to benchmark.
-    /// </summary>
-    private static readonly (
-        string Name,
-        AccelerationStructureCreator CreateAccelerationStructure
-    )[] _accelerationStructures =
-    [
-        ("BVH", AccelerationStructureFactory.CreateBvh),
-        ("Brute Force", AccelerationStructureFactory.CreateBruteForce),
-    ];
-
-    /// <summary>
     /// Runs benchmarks for every configured model and acceleration structure.
     /// </summary>
-    public static BenchmarkReport RunAll()
+    public static BenchmarkReport RunAll(BenchmarkConfiguration configuration)
     {
         var stopwatch = Stopwatch.StartNew();
-        var modelResults = new List<ModelBenchmarkResult>(_models.Length);
+        var modelResults = new List<ModelBenchmarkResult>(configuration.Models.Count);
         string repositoryRoot = RepositoryPaths.FindRoot();
         var benchmarkEnvironment = CreateEnvironment();
 
-        foreach ((string modelName, string relativeModelPath) in _models)
+        foreach ((string modelName, string relativeModelPath) in configuration.Models)
         {
             string modelPath = Path.Combine(repositoryRoot, relativeModelPath);
             Model model = ObjMtlImporter.Load(modelPath).Model;
 
-            var modelBenchmarkResult = RunModel(modelName, model);
+            var modelBenchmarkResult = RunModel(configuration, modelName, model);
             modelResults.Add(modelBenchmarkResult);
         }
 
         stopwatch.Stop();
-        var summary = CreateSummary(stopwatch.Elapsed, modelResults);
+        var summary = CreateSummary(
+            configuration.ImageWidth,
+            configuration.ImageHeight,
+            configuration.Runs,
+            stopwatch.Elapsed,
+            modelResults
+        );
 
         return new BenchmarkReport(benchmarkEnvironment, summary, modelResults);
     }
@@ -78,21 +52,27 @@ public static class Benchmark
     /// <summary>
     /// Creates aggregate measurements for the complete benchmark run.
     /// </summary>
+    /// <param name="imageWidth">The configured render width.</param>
+    /// <param name="imageHeight">The configured render height.</param>
+    /// <param name="runs">The number of benchmark runs.</param>
     /// <param name="wallClockDuration">The total wall-clock duration of the benchmark run.</param>
     /// <param name="modelResults">The benchmark results for all models.</param>
     /// <returns>The aggregate benchmark summary.</returns>
     private static BenchmarkSummary CreateSummary(
+        int imageWidth,
+        int imageHeight,
+        int runs,
         TimeSpan wallClockDuration,
         List<ModelBenchmarkResult> modelResults
     )
     {
         return new BenchmarkSummary(
-            _imageWidth,
-            _imageHeight,
+            imageWidth,
+            imageHeight,
             wallClockDuration.TotalMilliseconds,
             modelResults.Count,
             modelResults.Count > 0 ? modelResults[0].Results.Count : 0,
-            BenchmarkRunner.TotalRuns
+            runs
         );
     }
 
@@ -148,27 +128,37 @@ public static class Benchmark
     /// <summary>
     /// Runs benchmarks for the specified model and configured acceleration structures.
     /// </summary>
+    /// <param name="configuration">The benchmark configuration.</param>
     /// <param name="modelName">The display name of the model.</param>
     /// <param name="model">The model to render.</param>
-    private static ModelBenchmarkResult RunModel(string modelName, Model model)
+    private static ModelBenchmarkResult RunModel(
+        BenchmarkConfiguration configuration,
+        string modelName,
+        Model model
+    )
     {
-        var camera = Camera.FrameBounds(model.Bounds, _imageWidth, _imageHeight);
+        var camera = Camera.FrameBounds(
+            model.Bounds,
+            configuration.ImageWidth,
+            configuration.ImageHeight
+        );
         var lighting = new Lighting(new Vector3(0.1f, 0.1f, 0.1f), []);
         var scene = new Scene(model, lighting, camera);
         var renderSettings = new RenderSettings(new Vector3(0.5f, 0.5f, 0.5f));
         var frameBuffer = new FrameBuffer(scene.Camera.Width, scene.Camera.Height);
 
         var accelerationStructureResults = new List<BenchmarkResult>(
-            _accelerationStructures.Length
+            configuration.AccelerationStructures.Count
         );
         foreach (
             (
                 string accelerationStructureName,
                 AccelerationStructureCreator createAccelerationStructure
-            ) in _accelerationStructures
+            ) in configuration.AccelerationStructures
         )
         {
             var benchmarkResult = BenchmarkRunner.Run(
+                configuration.Runs,
                 accelerationStructureName,
                 createAccelerationStructure,
                 scene,

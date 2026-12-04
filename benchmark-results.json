@@ -1,6 +1,6 @@
 {
   "Environment": {
-    "RunAtUtc": "2026-12-04T14:17:31.9346212+00:00",
+    "RunAtUtc": "2026-12-04T15:29:01.4323819+00:00",
     "Framework": ".NET 10.0.11",
     "OperatingSystem": "Ubuntu 24.04.4 LTS",
     "OsArchitecture": "X64",
@@ -11,7 +11,7 @@
   "Summary": {
     "ImageWidth": 1920,
     "ImageHeight": 1080,
-    "DurationMilliseconds": 23493.7488,
+    "DurationMilliseconds": 112787.4181,
     "ModelCount": 3,
     "AccelerationStructureCount": 2,
     "RunsPerModelAndAccelerationStructure": 10
@@ -23,33 +23,15 @@
       "Results": [
         {
           "AccelerationStructureName": "BVH",
-          "AverageAccelerationStructureBuildMilliseconds": 0.0595,
-          "AverageRenderMilliseconds": 121.9168,
-          "PrimaryRaysPerSecond": 17008316.2431
+          "AverageAccelerationStructureBuildMilliseconds": 0.0503,
+          "AverageRenderMilliseconds": 124.9647,
+          "PrimaryRaysPerSecond": 16593489.984
         },
         {
           "AccelerationStructureName": "Brute Force",
-          "AverageAccelerationStructureBuildMilliseconds": 0.0206,
-          "AverageRenderMilliseconds": 209.9812,
-          "PrimaryRaysPerSecond": 9875169.7771
-        }
-      ]
-    },
-    {
-      "ModelName": "Cube",
-      "TriangleCount": 12,
-      "Results": [
-        {
-          "AccelerationStructureName": "BVH",
-          "AverageAccelerationStructureBuildMilliseconds": 0.0371,
-          "AverageRenderMilliseconds": 186.3716,
-          "PrimaryRaysPerSecond": 11126159.3036
-        },
-        {
-          "AccelerationStructureName": "Brute Force",
-          "AverageAccelerationStructureBuildMilliseconds": 0.0135,
-          "AverageRenderMilliseconds": 225.498,
-          "PrimaryRaysPerSecond": 9195646.1525
+          "AverageAccelerationStructureBuildMilliseconds": 0.0176,
+          "AverageRenderMilliseconds": 210.536,
+          "PrimaryRaysPerSecond": 9849148.3427
         }
       ]
     },
@@ -59,15 +41,33 @@
       "Results": [
         {
           "AccelerationStructureName": "BVH",
-          "AverageAccelerationStructureBuildMilliseconds": 0.0808,
-          "AverageRenderMilliseconds": 161.5461,
-          "PrimaryRaysPerSecond": 12835962.0871
+          "AverageAccelerationStructureBuildMilliseconds": 0.0874,
+          "AverageRenderMilliseconds": 164.7342,
+          "PrimaryRaysPerSecond": 12587553.9468
         },
         {
           "AccelerationStructureName": "Brute Force",
-          "AverageAccelerationStructureBuildMilliseconds": 0.0138,
-          "AverageRenderMilliseconds": 1186.3307,
-          "PrimaryRaysPerSecond": 1747910.551
+          "AverageAccelerationStructureBuildMilliseconds": 0.0397,
+          "AverageRenderMilliseconds": 1165.3712,
+          "PrimaryRaysPerSecond": 1779347.1852
+        }
+      ]
+    },
+    {
+      "ModelName": "Cube",
+      "TriangleCount": 616,
+      "Results": [
+        {
+          "AccelerationStructureName": "BVH",
+          "AverageAccelerationStructureBuildMilliseconds": 1.834,
+          "AverageRenderMilliseconds": 171.9032,
+          "PrimaryRaysPerSecond": 12062599.8672
+        },
+        {
+          "AccelerationStructureName": "Brute Force",
+          "AverageAccelerationStructureBuildMilliseconds": 0.082,
+          "AverageRenderMilliseconds": 8371.9278,
+          "PrimaryRaysPerSecond": 247684.8884
         }
       ]
     }
