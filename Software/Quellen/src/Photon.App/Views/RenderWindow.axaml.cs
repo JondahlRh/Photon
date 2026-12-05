@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
 // Author:        Luca Lengl
-// AI Assistance: Claude for Information, Bugs and Warnings
+// AI Assistance: Claude for Information, Bugs, Warnings and tile display
 // -----------------------------------------------------------------------------
 using System;
 using Avalonia.Controls;
@@ -12,7 +12,7 @@ using Photon.Application.ViewModels;
 namespace Photon.App.Views;
 
 /// <summary>
-/// Shows one render: the image with all finished rows and the progress.
+/// Shows one render: the image with all finished tiles and the progress.
 /// </summary>
 public partial class RenderWindow : Window
 {
@@ -22,8 +22,8 @@ public partial class RenderWindow : Window
     /// <summary>The render shown in this window; <c>null</c> only for the XAML loader.</summary>
     private readonly RenderViewModel? _viewModel;
 
-    /// <summary>One flag per row; set for every row that is already shown.</summary>
-    private readonly bool[] _copiedRows = [];
+    /// <summary>One flag per tile; set for every tile that is already shown.</summary>
+    private readonly bool[] _copiedTiles = [];
 
     /// <summary>
     /// Initializes a new, empty render window. Needed by the XAML loader.
@@ -48,7 +48,7 @@ public partial class RenderWindow : Window
         ArgumentNullException.ThrowIfNull(viewModel);
 
         _viewModel = viewModel;
-        _copiedRows = new bool[viewModel.FrameBuffer.Height];
+        _copiedTiles = new bool[viewModel.FrameBuffer.TileCount];
         DataContext = viewModel;
         _image.Source = FrameBufferBitmap.CreateEmpty(viewModel.FrameBuffer);
 
@@ -72,7 +72,7 @@ public partial class RenderWindow : Window
     }
 
     /// <summary>
-    /// Copies newly finished rows into the displayed bitmap.
+    /// Copies newly finished tiles into the displayed bitmap.
     /// </summary>
     /// <param name="sender">The view model reporting the update.</param>
     /// <param name="e">Empty event arguments.</param>
@@ -83,7 +83,7 @@ public partial class RenderWindow : Window
             return;
         }
 
-        if (FrameBufferBitmap.CopyCompletedRows(bitmap, _viewModel.FrameBuffer, _copiedRows) > 0)
+        if (FrameBufferBitmap.CopyCompletedTiles(bitmap, _viewModel.FrameBuffer, _copiedTiles) > 0)
         {
             // The bitmap changed in place, so the image has to be drawn again.
             _image.InvalidateVisual();

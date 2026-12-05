@@ -53,7 +53,7 @@ public sealed class RenderJob : IDisposable
     public RenderSettings Settings { get; }
 
     /// <summary>
-    /// Gets the buffer that receives the image row by row.
+    /// Gets the buffer that receives the image tile by tile.
     /// </summary>
     public FrameBuffer FrameBuffer { get; }
 
@@ -75,7 +75,7 @@ public sealed class RenderJob : IDisposable
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="renderer"/> is null.</exception>
     /// <exception cref="InvalidOperationException">Thrown if the job was already started.</exception>
     /// <exception cref="OperationCanceledException">
-    /// Thrown if the render was cancelled; finished rows stay in the frame buffer.
+    /// Thrown if the render was cancelled; finished tiles stay in the frame buffer.
     /// </exception>
     public async Task<RenderStatistics> RunAsync(IRenderer renderer)
     {
@@ -112,7 +112,7 @@ public sealed class RenderJob : IDisposable
     }
 
     /// <summary>
-    /// Requests the cancellation of the render. Rows that are already finished stay in the
+    /// Requests the cancellation of the render. Tiles that are already finished stay in the
     /// frame buffer.
     /// </summary>
     public void Cancel()

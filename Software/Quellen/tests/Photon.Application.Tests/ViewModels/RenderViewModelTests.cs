@@ -6,6 +6,7 @@
 using Photon.Application.Services;
 using Photon.Application.Tests.Support;
 using Photon.Application.ViewModels;
+using Photon.Core.Imaging;
 using Photon.Core.Rendering;
 
 namespace Photon.Application.Tests.ViewModels;
@@ -37,8 +38,10 @@ public sealed class RenderViewModelTests
     public async Task ProgressIsShownWhileRenderRuns()
     {
         using var renderer = new HalfwayPausingRenderer();
+        // Two by two tiles of the default size, so half of the tiles is exactly half of the pixels.
+        const int size = 2 * FrameBuffer.DefaultTileSize;
         using var viewModel = new RenderViewModel(
-            TestRenderers.CreateScene(8, 10),
+            TestRenderers.CreateScene(size, size),
             RenderSettings.Default,
             renderer
         );
@@ -46,7 +49,7 @@ public sealed class RenderViewModelTests
         bool? runningWhileHalfway = null;
         viewModel.FrameUpdated += (_, _) =>
         {
-            if (progressWhileRunning is null && viewModel.FrameBuffer.CompletedRowCount == 5)
+            if (progressWhileRunning is null && viewModel.FrameBuffer.CompletedTileCount == 2)
             {
                 progressWhileRunning = viewModel.ProgressPercent;
                 runningWhileHalfway = viewModel.IsRunning;

@@ -19,7 +19,7 @@ public sealed class RenderJobTests
         Assert.Equal(RenderJobStatus.Created, job.Status);
         Assert.Equal(8, job.FrameBuffer.Width);
         Assert.Equal(5, job.FrameBuffer.Height);
-        Assert.Equal(0, job.FrameBuffer.CompletedRowCount);
+        Assert.Equal(0, job.FrameBuffer.CompletedTileCount);
         Assert.Null(job.Statistics);
     }
 
@@ -48,7 +48,7 @@ public sealed class RenderJobTests
         );
 
         Assert.Equal(RenderJobStatus.Cancelled, job.Status);
-        Assert.Equal(0, job.FrameBuffer.CompletedRowCount);
+        Assert.Equal(0, job.FrameBuffer.CompletedTileCount);
         Assert.Null(job.Statistics);
     }
 

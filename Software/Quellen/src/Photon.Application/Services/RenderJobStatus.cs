@@ -19,7 +19,7 @@ public enum RenderJobStatus
     /// <summary>All rows were rendered.</summary>
     Completed,
 
-    /// <summary>The render was cancelled; finished rows stay in the frame buffer.</summary>
+    /// <summary>The render was cancelled; finished tiles stay in the frame buffer.</summary>
     Cancelled,
 
     /// <summary>The render stopped because of an error.</summary>
