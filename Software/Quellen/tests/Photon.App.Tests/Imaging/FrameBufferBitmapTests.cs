@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
-// Author:        ChatGPT Codex
-// AI Assistance: ChatGPT Codex for bitmap conversion regression tests
+// Author:        ChatGPT Codex, Luca Lengl
+// AI Assistance: ChatGPT Codex for bitmap conversion regression tests; Claude for Information, Bugs and Warnings
 // -----------------------------------------------------------------------------
 
 using System.Numerics;
@@ -60,6 +60,55 @@ public sealed class FrameBufferBitmapTests : IClassFixture<AvaloniaFixture>
             new byte[] { 255, 255, 255, 255, 0, 0, 0, 255, 0, 255, 255, 255 },
             ReadRow(bitmap, 1)
         );
+    }
+
+    [Fact]
+    public void EmptyBitmapIsOpaqueBlack()
+    {
+        var buffer = new FrameBuffer(2, 1);
+
+        using var bitmap = FrameBufferBitmap.CreateEmpty(buffer);
+
+        Assert.Equal(new PixelSize(2, 1), bitmap.PixelSize);
+        Assert.Equal(new byte[] { 0, 0, 0, 255, 0, 0, 0, 255 }, ReadRow(bitmap, 0));
+    }
+
+    [Fact]
+    public void OnlyNewlyCompletedRowsAreCopied()
+    {
+        var buffer = new FrameBuffer(1, 2);
+        buffer.SetPixel(0, 0, Vector3.One);
+        buffer.SetPixel(0, 1, Vector3.One);
+        buffer.MarkRowCompleted(0);
+        var copiedRows = new bool[2];
+        using var bitmap = FrameBufferBitmap.CreateEmpty(buffer);
+
+        int firstCopy = FrameBufferBitmap.CopyCompletedRows(bitmap, buffer, copiedRows);
+
+        Assert.Equal(1, firstCopy);
+        Assert.Equal(new byte[] { 255, 255, 255, 255 }, ReadRow(bitmap, 0));
+        Assert.Equal(new byte[] { 0, 0, 0, 255 }, ReadRow(bitmap, 1));
+
+        buffer.MarkRowCompleted(1);
+        int secondCopy = FrameBufferBitmap.CopyCompletedRows(bitmap, buffer, copiedRows);
+        int thirdCopy = FrameBufferBitmap.CopyCompletedRows(bitmap, buffer, copiedRows);
+
+        Assert.Equal(1, secondCopy);
+        Assert.Equal(0, thirdCopy);
+        Assert.Equal(new byte[] { 255, 255, 255, 255 }, ReadRow(bitmap, 1));
+    }
+
+    [Fact]
+    public void RowFlagsMustMatchBufferHeight()
+    {
+        var buffer = new FrameBuffer(2, 2);
+        using var bitmap = FrameBufferBitmap.CreateEmpty(buffer);
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            FrameBufferBitmap.CopyCompletedRows(bitmap, buffer, new bool[1])
+        );
+
+        Assert.Equal("copiedRows", exception.ParamName);
     }
 
     [Theory]

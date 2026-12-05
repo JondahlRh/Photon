@@ -12,7 +12,15 @@ namespace Photon.Core.Rendering;
 /// </summary>
 /// <param name="BackgroundColor">Linear RGB color for rays that hit nothing.</param>
 /// <param name="MaxDepth">Maximum recursion depth for reflection and refraction.</param>
-public sealed record RenderSettings(Vector3 BackgroundColor, int MaxDepth = 5)
+/// <param name="MaxDegreeOfParallelism">
+/// Maximum number of rows rendered at the same time: -1 uses all available cores,
+/// otherwise the value must be greater than zero.
+/// </param>
+public sealed record RenderSettings(
+    Vector3 BackgroundColor,
+    int MaxDepth = 5,
+    int MaxDegreeOfParallelism = -1
+)
 {
     /// <summary>
     /// Gets default settings with a black background.

@@ -1,13 +1,12 @@
 // -----------------------------------------------------------------------------
-// Author:        BrackyDayn, Florian Hipp, MJZgh
-// AI Assistance: ChatGpt for Triangle coordiantes, Summary and Exeptions; Claude for logging documentation; ChatGPT Codex for merge conflict resolution and free camera rotation; inspiration from https://docs.avaloniaui.net/docs/how-to/mvvm-how-to
+// Author:        BrackyDayn, Florian Hipp, MJZgh, Luca Lengl
+// AI Assistance: ChatGpt for Triangle coordiantes, Summary and Exeptions; Claude for logging documentation; ChatGPT Codex for merge conflict resolution and free camera rotation; Claude for live rendering; inspiration from https://docs.avaloniaui.net/docs/how-to/mvvm-how-to
 // -----------------------------------------------------------------------------
 using System;
 using System.ComponentModel;
 using System.Drawing;
 using System.IO;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -63,6 +62,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>The most recent completed render.</summary>
     [ObservableProperty]
     private FrameBuffer? _renderResult;
+
+    /// <summary>
+    /// Raised when a render starts, so the view can show it in its own window while it runs.
+    /// </summary>
+    public event EventHandler<RenderViewModel>? RenderStarted;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MainWindowViewModel"/> class.
@@ -284,15 +288,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
         try
         {
             Scene scene = CreateRenderScene();
-            var target = new FrameBuffer(scene.Camera.Width, scene.Camera.Height);
+            using var render = new RenderViewModel(scene, RenderSettings.Default, _renderer);
+            render.FrameUpdated += (_, _) => ProgressPercent = render.ProgressPercent;
 
             LogRenderStarted(RenderWidth, RenderHeight, SamplesPerPixel, MaxRecursionDepth);
+            RenderStarted?.Invoke(this, render);
 
-            RenderStatistics statistics = await Task.Run(() =>
-                _renderer.Render(scene, RenderSettings.Default, target, CancellationToken.None)
-            );
+            RenderStatistics statistics = await render.RunAsync();
 
-            RenderResult = target;
+            RenderResult = render.FrameBuffer;
             ProgressPercent = 100;
             HasRenderResult = true;
             IsResultVisible = true;
