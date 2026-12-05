@@ -28,7 +28,9 @@ public sealed class RenderJobTests
     {
         using var job = new RenderJob(TestRenderers.CreateScene(8, 5), RenderSettings.Default);
 
-        RenderStatistics statistics = await job.RunAsync(new RayTracer());
+        RenderStatistics statistics = await job.RunAsync(
+            new RayTracer(AccelerationStructureFactory.CreateBvh)
+        );
 
         Assert.Equal(RenderJobStatus.Completed, job.Status);
         Assert.Same(statistics, job.Statistics);
@@ -42,7 +44,7 @@ public sealed class RenderJobTests
         job.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            job.RunAsync(new RayTracer())
+            job.RunAsync(new RayTracer(AccelerationStructureFactory.CreateBvh))
         );
 
         Assert.Equal(RenderJobStatus.Cancelled, job.Status);

@@ -18,7 +18,7 @@ public sealed class RenderViewModelTests
         using var viewModel = new RenderViewModel(
             TestRenderers.CreateScene(8, 6),
             RenderSettings.Default,
-            new RayTracer()
+            new RayTracer(AccelerationStructureFactory.CreateBvh)
         );
         int updates = 0;
         viewModel.FrameUpdated += (_, _) => updates++;
@@ -83,7 +83,7 @@ public sealed class RenderViewModelTests
         using var viewModel = new RenderViewModel(
             TestRenderers.CreateScene(8, 6),
             RenderSettings.Default,
-            new RayTracer()
+            new RayTracer(AccelerationStructureFactory.CreateBvh)
         );
         viewModel.Job.Cancel();
 

@@ -225,7 +225,7 @@ public sealed class RayTracerTests
         var singleThreadTarget = new FrameBuffer(imageSize, imageSize);
         var parallelTarget = new FrameBuffer(imageSize, imageSize);
 
-        new RayTracer().Render(
+        new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
             scene,
             _settings with
             {
@@ -234,7 +234,7 @@ public sealed class RayTracerTests
             singleThreadTarget,
             TestContext.Current.CancellationToken
         );
-        new RayTracer().Render(
+        new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
             scene,
             _settings with
             {
@@ -263,7 +263,7 @@ public sealed class RayTracerTests
         var target = new FrameBuffer(Size, Size);
 
         Assert.Throws<InvalidOperationException>(() =>
-            new RayTracer(new FailingLighting()).Render(
+            new RayTracer(new FailingLighting(), AccelerationStructureFactory.CreateBvh).Render(
                 scene,
                 _settings,
                 target,
@@ -281,7 +281,7 @@ public sealed class RayTracerTests
         var target = new FrameBuffer(Size, Size);
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new RayTracer().Render(
+            new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
                 scene,
                 _settings with
                 {
