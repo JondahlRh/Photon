@@ -13,14 +13,14 @@ namespace Photon.Core.Rendering;
 /// <param name="Width">The image width in pixels.</param>
 /// <param name="Height">The image height in pixels.</param>
 /// <param name="TriangleCount">The number of triangles in the scene.</param>
-/// <param name="BvhBuildTime">The time needed to build the acceleration structure.</param>
+/// <param name="AccelerationStructureBuildTime">The time needed to build the acceleration structure.</param>
 /// <param name="RenderTime">The time needed to trace all pixels.</param>
 /// <param name="RayCount">The number of primary rays; shadow rays are not counted.</param>
 public sealed record RenderStatistics(
     int Width,
     int Height,
     int TriangleCount,
-    TimeSpan BvhBuildTime,
+    TimeSpan AccelerationStructureBuildTime,
     TimeSpan RenderTime,
     long RayCount
 )

@@ -57,7 +57,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private PointLight? _previewLight;
 
     /// <summary>The renderer used to generate images.</summary>
-    private readonly RayTracer _renderer = new RayTracer();
+    private readonly RayTracer _renderer = new RayTracer(AccelerationStructureFactory.CreateBvh);
 
     /// <summary>The most recent completed render.</summary>
     [ObservableProperty]
@@ -306,7 +306,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 statistics.Width,
                 statistics.Height,
                 statistics.TriangleCount,
-                statistics.BvhBuildTime.TotalMilliseconds,
+                statistics.AccelerationStructureBuildTime.TotalMilliseconds,
                 statistics.RenderTime.TotalMilliseconds,
                 statistics.RaysPerSecond
             );
@@ -469,18 +469,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <param name="width">The image width.</param>
     /// <param name="height">The image height.</param>
     /// <param name="triangles">The number of triangles.</param>
-    /// <param name="bvhMilliseconds">The BVH build time in milliseconds.</param>
+    /// <param name="accelerationStructureMilliseconds">The acceleration structure build time in milliseconds.</param>
     /// <param name="renderMilliseconds">The render time in milliseconds.</param>
     /// <param name="raysPerSecond">The primary rays per second.</param>
     [LoggerMessage(
         Level = LogLevel.Information,
-        Message = "Render statistics: {Width}x{Height}, {Triangles} triangles, BVH build {BvhMilliseconds:F1} ms, render {RenderMilliseconds:F1} ms, {RaysPerSecond:F0} rays/s"
+        Message = "Render statistics: {Width}x{Height}, {Triangles} triangles, AccelerationStructure build {AccelerationStructureMilliseconds:F1} ms, render {RenderMilliseconds:F1} ms, {RaysPerSecond:F0} rays/s"
     )]
     private partial void LogRenderStatistics(
         int width,
         int height,
         int triangles,
-        double bvhMilliseconds,
+        double accelerationStructureMilliseconds,
         double renderMilliseconds,
         double raysPerSecond
     );

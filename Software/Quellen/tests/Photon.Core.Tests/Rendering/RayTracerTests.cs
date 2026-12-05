@@ -75,8 +75,8 @@ public sealed class RayTracerTests
             CreateTriangle(-2f, -Vector3.UnitX)
         );
 
-        FrameBuffer bvhBuffer = Render(scene);
-        FrameBuffer bruteForceBuffer = RenderBruteForce(scene);
+        FrameBuffer bvhBuffer = Render(scene, AccelerationStructureFactory.CreateBvh);
+        FrameBuffer bruteForceBuffer = Render(scene, AccelerationStructureFactory.CreateBruteForce);
 
         for (int y = 0; y < Size; y++)
         {
@@ -94,7 +94,12 @@ public sealed class RayTracerTests
         var target = new FrameBuffer(Size + 1, Size);
 
         Assert.Throws<ArgumentException>(() =>
-            new RayTracer().Render(scene, _settings, target, TestContext.Current.CancellationToken)
+            new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
+                scene,
+                _settings,
+                target,
+                TestContext.Current.CancellationToken
+            )
         );
     }
 
@@ -107,7 +112,12 @@ public sealed class RayTracerTests
         cancellation.Cancel();
 
         Assert.Throws<OperationCanceledException>(() =>
-            new RayTracer().Render(scene, _settings, target, cancellation.Token)
+            new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
+                scene,
+                _settings,
+                target,
+                cancellation.Token
+            )
         );
         Assert.Equal(0, target.CompletedRowCount);
     }
@@ -127,7 +137,12 @@ public sealed class RayTracerTests
         var scene = new Scene(model, new Lighting(Vector3.Zero, []), camera);
         var target = new FrameBuffer(imageSize, imageSize);
 
-        new RayTracer().Render(scene, _settings, target, TestContext.Current.CancellationToken);
+        new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
+            scene,
+            _settings,
+            target,
+            TestContext.Current.CancellationToken
+        );
 
         Assert.True(target.IsComplete);
         Assert.True(
@@ -160,7 +175,12 @@ public sealed class RayTracerTests
         var scene = new Scene(new Model([mesh]), new Lighting(new Vector3(0.5f), []), camera);
         var target = new FrameBuffer(Size, Size);
 
-        new RayTracer().Render(scene, _settings, target, TestContext.Current.CancellationToken);
+        new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
+            scene,
+            _settings,
+            target,
+            TestContext.Current.CancellationToken
+        );
 
         // Without light sources only the ambient term Kd * Ia remains.
         AssertColor(new Vector3(0.1f, 0.2f, 0.3f), target.GetPixel(Size / 2, Size / 2));
@@ -169,7 +189,32 @@ public sealed class RayTracerTests
     [Fact]
     public void NullLightingModelThrows()
     {
-        Assert.Throws<ArgumentNullException>(() => new RayTracer(null!));
+        Assert.Throws<ArgumentNullException>(() =>
+            new RayTracer(null!, AccelerationStructureFactory.CreateBvh)
+        );
+    }
+
+    [Fact]
+    public void NullAccelerationStructureFactoryThrows()
+    {
+        Assert.Throws<ArgumentNullException>(() => new RayTracer(new NormalColorLighting(), null!));
+    }
+
+    [Fact]
+    public void AccelerationStructureFactoryReceivesSceneBeingRendered()
+    {
+        Scene scene = CreateScene(CreateTriangle(-10f, Vector3.UnitZ));
+        Scene? receivedScene = null;
+        var renderer = new RayTracer(renderScene =>
+        {
+            receivedScene = renderScene;
+            return AccelerationStructureFactory.CreateBruteForce(renderScene);
+        });
+        var target = new FrameBuffer(Size, Size);
+
+        renderer.Render(scene, _settings, target, TestContext.Current.CancellationToken);
+
+        Assert.Same(scene, receivedScene);
     }
 
     [Fact]
@@ -180,7 +225,7 @@ public sealed class RayTracerTests
         var singleThreadTarget = new FrameBuffer(imageSize, imageSize);
         var parallelTarget = new FrameBuffer(imageSize, imageSize);
 
-        new RayTracer().Render(
+        new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
             scene,
             _settings with
             {
@@ -189,7 +234,7 @@ public sealed class RayTracerTests
             singleThreadTarget,
             TestContext.Current.CancellationToken
         );
-        new RayTracer().Render(
+        new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
             scene,
             _settings with
             {
@@ -218,7 +263,7 @@ public sealed class RayTracerTests
         var target = new FrameBuffer(Size, Size);
 
         Assert.Throws<InvalidOperationException>(() =>
-            new RayTracer(new FailingLighting()).Render(
+            new RayTracer(new FailingLighting(), AccelerationStructureFactory.CreateBvh).Render(
                 scene,
                 _settings,
                 target,
@@ -236,7 +281,7 @@ public sealed class RayTracerTests
         var target = new FrameBuffer(Size, Size);
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new RayTracer().Render(
+            new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
                 scene,
                 _settings with
                 {
@@ -250,64 +295,21 @@ public sealed class RayTracerTests
 
     private static FrameBuffer Render(Scene scene)
     {
+        return Render(scene, AccelerationStructureFactory.CreateBvh);
+    }
+
+    private static FrameBuffer Render(
+        Scene scene,
+        AccelerationStructureCreator createAccelerationStructure
+    )
+    {
         var target = new FrameBuffer(Size, Size);
-        new RayTracer(new NormalColorLighting()).Render(
+        new RayTracer(new NormalColorLighting(), createAccelerationStructure).Render(
             scene,
             _settings,
             target,
             TestContext.Current.CancellationToken
         );
-        return target;
-    }
-
-    /// <summary>
-    /// Renders a scene by testing every primitive for every pixel.
-    /// </summary>
-    /// <param name="scene">The scene to render.</param>
-    /// <returns>The brute-force frame buffer.</returns>
-    private static FrameBuffer RenderBruteForce(Scene scene)
-    {
-        var target = new FrameBuffer(Size, Size);
-
-        for (int y = 0; y < target.Height; y++)
-        {
-            for (int x = 0; x < target.Width; x++)
-            {
-                var ray = scene.Camera.CreatePrimaryRay(x, y);
-                var closestDistance = float.MaxValue;
-                HitInfo? closestHit = null;
-
-                foreach (IPrimitive primitive in scene.Model.Primitives)
-                {
-                    bool intersects = primitive.Intersect(
-                        ray,
-                        FloatComparison.Epsilon,
-                        closestDistance,
-                        out HitInfo hit
-                    );
-
-                    if (!intersects)
-                    {
-                        continue;
-                    }
-
-                    closestDistance = hit.Distance;
-                    closestHit = hit;
-                }
-
-                if (!closestHit.HasValue)
-                {
-                    target.SetPixel(x, y, _settings.BackgroundColor);
-                    continue;
-                }
-
-                var color = (closestHit.Value.ShadingNormal + Vector3.One) * 0.5f;
-                target.SetPixel(x, y, color);
-            }
-
-            target.MarkRowCompleted(y);
-        }
-
         return target;
     }
 
