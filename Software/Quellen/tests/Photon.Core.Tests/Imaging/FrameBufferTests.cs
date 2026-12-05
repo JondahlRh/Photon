@@ -82,12 +82,22 @@ public sealed class FrameBufferTests
     }
 
     [Fact]
-    public void DefaultTilesAreRows()
+    public void DefaultTilesHaveDefaultTileSize()
     {
-        var buffer = new FrameBuffer(5, 3);
+        // 40 x 20 pixels in 16 x 16 tiles: 3 columns and 2 rows of tiles.
+        var buffer = new FrameBuffer(40, 20);
 
-        Assert.Equal(5, buffer.TileWidth);
-        Assert.Equal(1, buffer.TileHeight);
+        Assert.Equal(FrameBuffer.DefaultTileSize, buffer.TileWidth);
+        Assert.Equal(FrameBuffer.DefaultTileSize, buffer.TileHeight);
+        Assert.Equal(6, buffer.TileCount);
+        Assert.Equal(new Tile(32, 16, 8, 4), buffer.GetTile(5));
+    }
+
+    [Fact]
+    public void RowsAreTilesOfImageWidthAndOnePixelHeight()
+    {
+        var buffer = new FrameBuffer(5, 3, 5, 1);
+
         Assert.Equal(3, buffer.TileCount);
         Assert.Equal(new Tile(0, 2, 5, 1), buffer.GetTile(2));
     }
@@ -174,7 +184,7 @@ public sealed class FrameBufferTests
     [Fact]
     public void MarkingTileTwiceCountsOnce()
     {
-        var buffer = new FrameBuffer(2, 4);
+        var buffer = new FrameBuffer(2, 4, 2, 1);
 
         buffer.MarkTileCompleted(2);
         buffer.MarkTileCompleted(2);

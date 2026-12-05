@@ -266,7 +266,7 @@ public sealed class RayTracerTests
         // 37 is no multiple of the tile sizes, so the tiles at the edges are clipped.
         const int imageSize = 37;
         Scene scene = CreateLitCubeScene(imageSize);
-        var rowTarget = new FrameBuffer(imageSize, imageSize);
+        var rowTarget = new FrameBuffer(imageSize, imageSize, imageSize, 1);
         var tileTarget = new FrameBuffer(imageSize, imageSize, tileWidth, tileHeight);
         var renderer = new RayTracer(AccelerationStructureFactory.CreateBvh);
 

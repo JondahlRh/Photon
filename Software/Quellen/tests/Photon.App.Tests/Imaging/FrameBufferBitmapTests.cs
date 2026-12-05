@@ -26,7 +26,7 @@ public sealed class FrameBufferBitmapTests : IClassFixture<AvaloniaFixture>
     [Fact]
     public void PartlyRenderedBufferIsRejected()
     {
-        var buffer = new FrameBuffer(3, 2);
+        var buffer = new FrameBuffer(3, 2, 3, 1);
         buffer.MarkTileCompleted(0);
 
         var exception = Assert.Throws<ArgumentException>(() => FrameBufferBitmap.Create(buffer));
@@ -37,7 +37,7 @@ public sealed class FrameBufferBitmapTests : IClassFixture<AvaloniaFixture>
     [Fact]
     public void BitmapPreservesPixelOrderAcrossNonSquareRows()
     {
-        var buffer = new FrameBuffer(3, 2);
+        var buffer = new FrameBuffer(3, 2, 3, 1);
         buffer.SetPixel(0, 0, Vector3.UnitX);
         buffer.SetPixel(1, 0, Vector3.UnitY);
         buffer.SetPixel(2, 0, Vector3.UnitZ);
@@ -76,7 +76,7 @@ public sealed class FrameBufferBitmapTests : IClassFixture<AvaloniaFixture>
     [Fact]
     public void OnlyNewlyCompletedRowsAreCopied()
     {
-        var buffer = new FrameBuffer(1, 2);
+        var buffer = new FrameBuffer(1, 2, 1, 1);
         buffer.SetPixel(0, 0, Vector3.One);
         buffer.SetPixel(0, 1, Vector3.One);
         buffer.MarkTileCompleted(0);
@@ -140,7 +140,7 @@ public sealed class FrameBufferBitmapTests : IClassFixture<AvaloniaFixture>
         using var bitmap = FrameBufferBitmap.CreateEmpty(buffer);
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            FrameBufferBitmap.CopyCompletedTiles(bitmap, buffer, new bool[1])
+            FrameBufferBitmap.CopyCompletedTiles(bitmap, buffer, new bool[buffer.TileCount + 1])
         );
 
         Assert.Equal("copiedTiles", exception.ParamName);

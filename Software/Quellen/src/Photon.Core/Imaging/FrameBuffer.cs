@@ -18,6 +18,16 @@ namespace Photon.Core.Imaging;
 public sealed class FrameBuffer
 {
     /// <summary>
+    /// The width and height of the square tiles used when no tile size is given.
+    /// </summary>
+    /// <remarks>
+    /// Chosen by benchmark (issue #240): 16 x 16 tiles were about as fast as whole rows for small
+    /// models and about 9 % faster for a large one, while much larger tiles were clearly slower.
+    /// See Dokumentation/Benchmark-Kacheln.md.
+    /// </remarks>
+    public const int DefaultTileSize = 16;
+
+    /// <summary>
     /// The pixel colors in row-major order (index = y * width + x).
     /// </summary>
     private readonly Vector3[] _pixels;
@@ -38,7 +48,8 @@ public sealed class FrameBuffer
     private int _completedPixelCount;
 
     /// <summary>
-    /// Initializes a new frame buffer filled with black, in which every row is one tile.
+    /// Initializes a new frame buffer filled with black and divided into square tiles of
+    /// <see cref="DefaultTileSize"/> pixels.
     /// </summary>
     /// <param name="width">The image width in pixels; must be greater than zero.</param>
     /// <param name="height">The image height in pixels; must be greater than zero.</param>
@@ -47,7 +58,7 @@ public sealed class FrameBuffer
     /// </exception>
     /// <exception cref="OverflowException">Thrown if the total number of pixels is too large.</exception>
     public FrameBuffer(int width, int height)
-        : this(width, height, width, 1) { }
+        : this(width, height, DefaultTileSize, DefaultTileSize) { }
 
     /// <summary>
     /// Initializes a new frame buffer filled with black and divided into tiles of the given size.

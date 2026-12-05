@@ -24,7 +24,7 @@ internal static partial class Program
         [
             new("Cube on plane", "examples/cube-on-plane.obj"),
             new("Rocket", "examples/rocket.obj"),
-            new("Cube", "examples/shuttle.obj"),
+            new("Shuttle", "examples/shuttle.obj"),
         ],
         AccelerationStructures:
         [
