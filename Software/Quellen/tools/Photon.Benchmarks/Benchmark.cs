@@ -1,12 +1,11 @@
 // -----------------------------------------------------------------------------
-// Author:        Jondahl Rhenius
-// AI Assistance: Copilot for information & documentation
+// Author:        Jondahl Rhenius, XISander
+// AI Assistance: Copilot for information & documentation; Claude for tile benchmarks
 // -----------------------------------------------------------------------------
 
 using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Photon.Core.Imaging;
 using Photon.Core.InputOutput;
 using Photon.Core.Rendering;
 using Photon.Core.Scenes;
@@ -14,12 +13,13 @@ using Photon.Core.Scenes;
 namespace Photon.Benchmarks;
 
 /// <summary>
-/// Runs performance benchmarks for Photon rendering acceleration structures.
+/// Runs performance benchmarks for Photon rendering acceleration structures and tilings.
 /// </summary>
 public static class Benchmark
 {
     /// <summary>
-    /// Runs benchmarks for every configured model and acceleration structure.
+    /// Runs benchmarks for every configured model with every combination of acceleration
+    /// structure and tiling.
     /// </summary>
     /// <param name="configuration">The settings that define the benchmark cases.</param>
     /// <returns>The report containing environment details, a summary, and individual results.</returns>
@@ -41,7 +41,9 @@ public static class Benchmark
         string repositoryRoot = RepositoryPaths.FindRoot();
         foreach ((string modelName, string relativeModelPath) in configuration.Models)
         {
+            // Path.Combine keeps absolute paths, so models outside the repository work too.
             string modelPath = Path.Combine(repositoryRoot, relativeModelPath);
+            Console.WriteLine($"Loading model: {modelName} ({modelPath})");
             Model model = ObjMtlImporter.Load(modelPath).Model;
 
             var modelBenchmarkResult = RunModel(configuration, modelName, model);
@@ -55,10 +57,9 @@ public static class Benchmark
             ImageHeight: configuration.ImageHeight,
             DurationMilliseconds: stopwatch.Elapsed.TotalMilliseconds,
             ModelCount: modelBenchmarkResults.Count,
-            AccelerationStructureCount: modelBenchmarkResults.Count > 0
-                ? modelBenchmarkResults[0].Results.Count
-                : 0,
-            RunsPerModelAndAccelerationStructure: configuration.Runs
+            AccelerationStructureCount: configuration.AccelerationStructures.Count,
+            TilingCount: configuration.Tilings.Count,
+            RunsPerCase: configuration.Runs
         );
         return new BenchmarkReport(benchmarkEnvironment, summary, modelBenchmarkResults);
     }
@@ -98,12 +99,13 @@ public static class Benchmark
     }
 
     /// <summary>
-    /// Runs benchmarks for the specified model and configured acceleration structures.
+    /// Runs benchmarks for the specified model with every combination of acceleration structure
+    /// and tiling. Acceleration structures whose triangle limit the model exceeds are skipped.
     /// </summary>
     /// <param name="configuration">The benchmark configuration.</param>
     /// <param name="modelName">The display name of the model.</param>
     /// <param name="model">The model to render.</param>
-    /// <returns>The results for each configured acceleration structure.</returns>
+    /// <returns>The results for each benchmarked combination.</returns>
     private static ModelBenchmarkResult RunModel(
         BenchmarkConfiguration configuration,
         string modelName,
@@ -115,36 +117,44 @@ public static class Benchmark
             configuration.ImageWidth,
             configuration.ImageHeight
         );
-        var lighting = new Lighting(new Vector3(0.1f, 0.1f, 0.1f), []);
+
+        // One light above the camera, so every hit also traces a shadow ray as in real renders.
+        var light = new PointLight(
+            camera.Position + new Vector3(0f, model.Bounds.Size.Length(), 0f),
+            new Vector3(0.8f, 0.8f, 0.8f)
+        );
+        var lighting = new Lighting(new Vector3(0.1f, 0.1f, 0.1f), [light]);
         var scene = new Scene(model, lighting, camera);
         var renderSettings = new RenderSettings(new Vector3(0.5f, 0.5f, 0.5f));
-        var frameBuffer = new FrameBuffer(scene.Camera.Width, scene.Camera.Height);
 
-        var accelerationStructureResults = new List<BenchmarkResult>(
-            configuration.AccelerationStructures.Count
+        var results = new List<BenchmarkResult>(
+            configuration.AccelerationStructures.Count * configuration.Tilings.Count
         );
-        foreach (
-            (
-                string accelerationStructureName,
-                AccelerationStructureCreator createAccelerationStructure
-            ) in configuration.AccelerationStructures
-        )
+        foreach (var accelerationStructure in configuration.AccelerationStructures)
         {
-            var benchmarkResult = BenchmarkRunner.Run(
-                configuration.Runs,
-                accelerationStructureName,
-                createAccelerationStructure,
-                scene,
-                renderSettings,
-                frameBuffer
-            );
-            accelerationStructureResults.Add(benchmarkResult);
+            if (model.TriangleCount > accelerationStructure.MaxTriangleCount)
+            {
+                Console.WriteLine(
+                    $"Skipped: {accelerationStructure.Name} for {modelName}, "
+                        + $"{model.TriangleCount} triangles exceed the limit of {accelerationStructure.MaxTriangleCount}."
+                );
+                continue;
+            }
+
+            foreach (var tiling in configuration.Tilings)
+            {
+                results.Add(
+                    BenchmarkRunner.Run(
+                        configuration.Runs,
+                        accelerationStructure,
+                        tiling,
+                        scene,
+                        renderSettings
+                    )
+                );
+            }
         }
 
-        return new ModelBenchmarkResult(
-            modelName,
-            model.TriangleCount,
-            accelerationStructureResults
-        );
+        return new ModelBenchmarkResult(modelName, model.TriangleCount, results);
     }
 }
