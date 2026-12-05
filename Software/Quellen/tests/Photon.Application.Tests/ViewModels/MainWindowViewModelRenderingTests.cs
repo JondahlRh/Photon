@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
-// Author:        ChatGPT Codex
-// AI Assistance: ChatGPT Codex for render integration tests
+// Author:        Luca Lengl
+// AI Assistance: Claude for Information, Bugs and Warnings
 // -----------------------------------------------------------------------------
 
 using System.Numerics;
@@ -55,6 +55,23 @@ public sealed class MainWindowViewModelRenderingTests
         Assert.True(viewModel.IsResultVisible);
         Assert.Equal(100d, viewModel.ProgressPercent);
         Assert.Equal("Render finished.", viewModel.StatusText);
+    }
+
+    [Fact]
+    public async Task RenderStartPublishesLiveRenderWithSameBuffer()
+    {
+        using var model = new TestObjFile();
+        var viewModel = new MainWindowViewModel { RenderWidth = 16, RenderHeight = 8 };
+        await viewModel.LoadModelAsync(model.Path);
+        RenderViewModel? started = null;
+        viewModel.RenderStarted += (_, render) => started = render;
+
+        await viewModel.StartRenderCommand.ExecuteAsync(null);
+
+        Assert.NotNull(started);
+        Assert.Same(viewModel.RenderResult, started.FrameBuffer);
+        Assert.Equal(100d, started.ProgressPercent);
+        Assert.Equal("Render finished.", started.StatusText);
     }
 
     [Fact]

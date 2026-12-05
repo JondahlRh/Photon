@@ -1,0 +1,116 @@
+// -----------------------------------------------------------------------------
+// Author:        Luca Lengl
+// AI Assistance: Claude for Information, Bug, Warning
+// -----------------------------------------------------------------------------
+
+using System.Numerics;
+using Photon.Core.Imaging;
+using Photon.Core.Rendering;
+using Photon.Core.Scenes;
+
+namespace Photon.Application.Tests.Support;
+
+/// <summary>
+/// Small scenes and renderers for tests that only need the frame buffer behaviour.
+/// </summary>
+internal static class TestRenderers
+{
+    public static Scene CreateScene(int width, int height)
+    {
+        var mesh = new Mesh(
+            [new Vector3(-3f, -3f, -10f), new Vector3(3f, -3f, -10f), new Vector3(0f, 3f, -10f)],
+            [Vector3.UnitZ, Vector3.UnitZ, Vector3.UnitZ],
+            [0, 1, 2],
+            Material.Default
+        );
+        var camera = new Camera(Matrix4x4.Identity, width, height, new Vector3(0f, 0f, 10f));
+        return new Scene(new Model([mesh]), new Lighting(Vector3.Zero, []), camera);
+    }
+
+    public static RenderStatistics CreateStatistics(FrameBuffer target)
+    {
+        return new RenderStatistics(
+            target.Width,
+            target.Height,
+            1,
+            TimeSpan.Zero,
+            TimeSpan.Zero,
+            (long)target.Width * target.Height
+        );
+    }
+}
+
+/// <summary>
+/// Marks every row as completed without tracing any rays.
+/// </summary>
+internal sealed class FillingRenderer : IRenderer
+{
+    public RenderStatistics Render(
+        Scene scene,
+        RenderSettings settings,
+        FrameBuffer target,
+        CancellationToken cancellationToken
+    )
+    {
+        for (int y = 0; y < target.Height; y++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            target.MarkRowCompleted(y);
+        }
+
+        return TestRenderers.CreateStatistics(target);
+    }
+}
+
+/// <summary>
+/// Always fails, so tests can check how render errors are reported.
+/// </summary>
+internal sealed class FailingRenderer : IRenderer
+{
+    public RenderStatistics Render(
+        Scene scene,
+        RenderSettings settings,
+        FrameBuffer target,
+        CancellationToken cancellationToken
+    )
+    {
+        throw new InvalidOperationException("Render failed.");
+    }
+}
+
+/// <summary>
+/// Completes the first half of the rows, then waits until the test releases it.
+/// </summary>
+internal sealed class HalfwayPausingRenderer : IRenderer, IDisposable
+{
+    private readonly ManualResetEventSlim _release = new();
+
+    public static TimeSpan Timeout { get; } = TimeSpan.FromSeconds(10);
+
+    public void Release() => _release.Set();
+
+    public RenderStatistics Render(
+        Scene scene,
+        RenderSettings settings,
+        FrameBuffer target,
+        CancellationToken cancellationToken
+    )
+    {
+        int half = target.Height / 2;
+        for (int y = 0; y < half; y++)
+        {
+            target.MarkRowCompleted(y);
+        }
+
+        _release.Wait(Timeout, cancellationToken);
+
+        for (int y = half; y < target.Height; y++)
+        {
+            target.MarkRowCompleted(y);
+        }
+
+        return TestRenderers.CreateStatistics(target);
+    }
+
+    public void Dispose() => _release.Dispose();
+}

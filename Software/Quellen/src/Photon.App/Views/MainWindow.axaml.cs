@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
-// Author:        XISander, BrackyDayn, MJZgh, Florian
-// AI Assistance: Claude for project skeleton, information and bugs; ChatGpt Codex for help with understanding, merge conflict resolution and free camera input
+// Author:        XISander, BrackyDayn, MJZgh, Florian, Luca Lengl
+// AI Assistance: Claude for project skeleton, information and bugs; ChatGpt Codex for help with understanding, merge conflict resolution and free camera input;
 // -----------------------------------------------------------------------------
 using System;
 using System.Collections.Generic;
@@ -63,6 +63,7 @@ public partial class MainWindow : Window
             ?? throw new InvalidOperationException("The render result image was not found.");
 
         viewModel.PropertyChanged += ViewModelPropertyChanged;
+        viewModel.RenderStarted += ViewModelRenderStarted;
 
         _preview.UpdateCamera(viewModel.CameraOrientation, (float)viewModel.CameraZoom);
 
@@ -108,6 +109,16 @@ public partial class MainWindow : Window
 
         _resultImage.Source = bitmap;
         previous?.Dispose();
+    }
+
+    /// <summary>
+    /// Opens a window that shows the render while it runs.
+    /// </summary>
+    /// <param name="sender">The ViewModel starting the render.</param>
+    /// <param name="render">The started render.</param>
+    private void ViewModelRenderStarted(object? sender, RenderViewModel render)
+    {
+        new RenderWindow(render).Show(this);
     }
 
     /// <summary>Starts camera dragging with the right mouse button.</summary>
@@ -186,6 +197,7 @@ public partial class MainWindow : Window
         if (DataContext is MainWindowViewModel viewModel)
         {
             viewModel.PropertyChanged -= ViewModelPropertyChanged;
+            viewModel.RenderStarted -= ViewModelRenderStarted;
         }
 
         var bitmap = _resultImage.Source as WriteableBitmap;
