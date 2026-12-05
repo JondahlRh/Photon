@@ -27,7 +27,7 @@ public sealed class FrameBufferBitmapTests : IClassFixture<AvaloniaFixture>
     public void PartlyRenderedBufferIsRejected()
     {
         var buffer = new FrameBuffer(3, 2);
-        buffer.MarkRowCompleted(0);
+        buffer.MarkTileCompleted(0);
 
         var exception = Assert.Throws<ArgumentException>(() => FrameBufferBitmap.Create(buffer));
 
@@ -44,8 +44,8 @@ public sealed class FrameBufferBitmapTests : IClassFixture<AvaloniaFixture>
         buffer.SetPixel(0, 1, Vector3.One);
         buffer.SetPixel(1, 1, Vector3.Zero);
         buffer.SetPixel(2, 1, new Vector3(1f, 1f, 0f));
-        buffer.MarkRowCompleted(0);
-        buffer.MarkRowCompleted(1);
+        buffer.MarkTileCompleted(0);
+        buffer.MarkTileCompleted(1);
 
         using var bitmap = FrameBufferBitmap.Create(buffer);
 
@@ -79,7 +79,7 @@ public sealed class FrameBufferBitmapTests : IClassFixture<AvaloniaFixture>
         var buffer = new FrameBuffer(1, 2);
         buffer.SetPixel(0, 0, Vector3.One);
         buffer.SetPixel(0, 1, Vector3.One);
-        buffer.MarkRowCompleted(0);
+        buffer.MarkTileCompleted(0);
         var copiedRows = new bool[2];
         using var bitmap = FrameBufferBitmap.CreateEmpty(buffer);
 
@@ -89,7 +89,7 @@ public sealed class FrameBufferBitmapTests : IClassFixture<AvaloniaFixture>
         Assert.Equal(new byte[] { 255, 255, 255, 255 }, ReadRow(bitmap, 0));
         Assert.Equal(new byte[] { 0, 0, 0, 255 }, ReadRow(bitmap, 1));
 
-        buffer.MarkRowCompleted(1);
+        buffer.MarkTileCompleted(1);
         int secondCopy = FrameBufferBitmap.CopyCompletedRows(bitmap, buffer, copiedRows);
         int thirdCopy = FrameBufferBitmap.CopyCompletedRows(bitmap, buffer, copiedRows);
 
@@ -124,7 +124,7 @@ public sealed class FrameBufferBitmapTests : IClassFixture<AvaloniaFixture>
     {
         var buffer = new FrameBuffer(1, 1);
         buffer.SetPixel(0, 0, new Vector3(linear));
-        buffer.MarkRowCompleted(0);
+        buffer.MarkTileCompleted(0);
 
         using var bitmap = FrameBufferBitmap.Create(buffer);
 

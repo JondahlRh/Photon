@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
 // Author:        Luca Lengl
-// AI Assistance: Claude for Information, Bug, Warning
+// AI Assistance: Claude for Information, Bug, Warning, tile rendering
 // -----------------------------------------------------------------------------
 
 using System.Numerics;
@@ -41,7 +41,7 @@ internal static class TestRenderers
 }
 
 /// <summary>
-/// Marks every row as completed without tracing any rays.
+/// Marks every tile as completed without tracing any rays.
 /// </summary>
 internal sealed class FillingRenderer : IRenderer
 {
@@ -52,10 +52,10 @@ internal sealed class FillingRenderer : IRenderer
         CancellationToken cancellationToken
     )
     {
-        for (int y = 0; y < target.Height; y++)
+        for (int index = 0; index < target.TileCount; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            target.MarkRowCompleted(y);
+            target.MarkTileCompleted(index);
         }
 
         return TestRenderers.CreateStatistics(target);
@@ -79,7 +79,7 @@ internal sealed class FailingRenderer : IRenderer
 }
 
 /// <summary>
-/// Completes the first half of the rows, then waits until the test releases it.
+/// Completes the first half of the tiles, then waits until the test releases it.
 /// </summary>
 internal sealed class HalfwayPausingRenderer : IRenderer, IDisposable
 {
@@ -96,17 +96,17 @@ internal sealed class HalfwayPausingRenderer : IRenderer, IDisposable
         CancellationToken cancellationToken
     )
     {
-        int half = target.Height / 2;
-        for (int y = 0; y < half; y++)
+        int half = target.TileCount / 2;
+        for (int index = 0; index < half; index++)
         {
-            target.MarkRowCompleted(y);
+            target.MarkTileCompleted(index);
         }
 
         _release.Wait(Timeout, cancellationToken);
 
-        for (int y = half; y < target.Height; y++)
+        for (int index = half; index < target.TileCount; index++)
         {
-            target.MarkRowCompleted(y);
+            target.MarkTileCompleted(index);
         }
 
         return TestRenderers.CreateStatistics(target);

@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
 // Author:        Luca Lengl, Jondahl Rhenius
-// AI Assistance: Claude for Information, Bug, Warning and parallel rendering tests
+// AI Assistance: Claude for Information, Bug, Warning, parallel and tile rendering tests
 // -----------------------------------------------------------------------------
 
 using System.Numerics;
@@ -40,7 +40,7 @@ public sealed class RayTracerTests
     }
 
     [Fact]
-    public void AllRowsAreCompleted()
+    public void AllTilesAreCompleted()
     {
         FrameBuffer target = Render(CreateScene(CreateTriangle(-10f, Vector3.UnitZ)));
 
@@ -104,7 +104,7 @@ public sealed class RayTracerTests
     }
 
     [Fact]
-    public void CancelledRenderThrowsAndCompletesNoRow()
+    public void CancelledRenderThrowsAndCompletesNoTile()
     {
         Scene scene = CreateScene(CreateTriangle(-10f, Vector3.UnitZ));
         var target = new FrameBuffer(Size, Size);
@@ -119,7 +119,7 @@ public sealed class RayTracerTests
                 cancellation.Token
             )
         );
-        Assert.Equal(0, target.CompletedRowCount);
+        Assert.Equal(0, target.CompletedTileCount);
     }
 
     [Fact]
@@ -254,6 +254,55 @@ public sealed class RayTracerTests
                 Assert.Equal(singleThreadTarget.GetPixel(x, y), parallelTarget.GetPixel(x, y));
             }
         }
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(8, 8)]
+    [InlineData(16, 4)]
+    [InlineData(64, 64)]
+    public void TileRenderMatchesRowRenderPixels(int tileWidth, int tileHeight)
+    {
+        // 37 is no multiple of the tile sizes, so the tiles at the edges are clipped.
+        const int imageSize = 37;
+        Scene scene = CreateLitCubeScene(imageSize);
+        var rowTarget = new FrameBuffer(imageSize, imageSize);
+        var tileTarget = new FrameBuffer(imageSize, imageSize, tileWidth, tileHeight);
+        var renderer = new RayTracer(AccelerationStructureFactory.CreateBvh);
+
+        renderer.Render(scene, _settings, rowTarget, TestContext.Current.CancellationToken);
+        renderer.Render(scene, _settings, tileTarget, TestContext.Current.CancellationToken);
+
+        Assert.True(tileTarget.IsComplete);
+        Assert.Equal(tileTarget.TileCount, tileTarget.CompletedTileCount);
+
+        // Every pixel runs through the same code, so the results must be bit-identical.
+        for (int y = 0; y < imageSize; y++)
+        {
+            for (int x = 0; x < imageSize; x++)
+            {
+                Assert.Equal(rowTarget.GetPixel(x, y), tileTarget.GetPixel(x, y));
+            }
+        }
+    }
+
+    [Fact]
+    public void CancelledTileRenderCompletesNoTile()
+    {
+        Scene scene = CreateScene(CreateTriangle(-10f, Vector3.UnitZ));
+        var target = new FrameBuffer(Size, Size, 4, 4);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        Assert.Throws<OperationCanceledException>(() =>
+            new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
+                scene,
+                _settings,
+                target,
+                cancellation.Token
+            )
+        );
+        Assert.Equal(0, target.CompletedTileCount);
     }
 
     [Fact]

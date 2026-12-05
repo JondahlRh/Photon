@@ -96,7 +96,7 @@ public sealed class SkiaImageExporterTests : IDisposable
         var buffer = new FrameBuffer(width, height);
         for (int y = 0; y < height; y++)
         {
-            buffer.MarkRowCompleted(y);
+            buffer.MarkTileCompleted(y);
         }
 
         return buffer;

@@ -46,7 +46,7 @@ public sealed class RenderViewModelTests
         bool? runningWhileHalfway = null;
         viewModel.FrameUpdated += (_, _) =>
         {
-            if (progressWhileRunning is null && viewModel.FrameBuffer.CompletedRowCount == 5)
+            if (progressWhileRunning is null && viewModel.FrameBuffer.CompletedTileCount == 5)
             {
                 progressWhileRunning = viewModel.ProgressPercent;
                 runningWhileHalfway = viewModel.IsRunning;
