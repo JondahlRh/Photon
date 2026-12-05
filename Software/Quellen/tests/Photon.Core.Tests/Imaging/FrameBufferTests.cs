@@ -79,7 +79,6 @@ public sealed class FrameBufferTests
         Assert.True(FloatComparison.NearlyEqual(0f, buffer.Progress));
         Assert.False(buffer.IsComplete);
         Assert.False(buffer.IsTileCompleted(0));
-        Assert.False(buffer.IsRowCompleted(0));
     }
 
     [Fact]
@@ -173,23 +172,6 @@ public sealed class FrameBufferTests
     }
 
     [Fact]
-    public void RowIsCompletedWhenAllItsTilesAreCompleted()
-    {
-        // 4 x 4 pixels in 2 x 2 tiles: tiles 0 and 1 cover rows 0 and 1.
-        var buffer = new FrameBuffer(4, 4, 2, 2);
-
-        buffer.MarkTileCompleted(0);
-
-        Assert.False(buffer.IsRowCompleted(0));
-
-        buffer.MarkTileCompleted(1);
-
-        Assert.True(buffer.IsRowCompleted(0));
-        Assert.True(buffer.IsRowCompleted(1));
-        Assert.False(buffer.IsRowCompleted(2));
-    }
-
-    [Fact]
     public void MarkingTileTwiceCountsOnce()
     {
         var buffer = new FrameBuffer(2, 4);
@@ -208,7 +190,6 @@ public sealed class FrameBufferTests
     {
         var buffer = new FrameBuffer(2, 4);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => buffer.IsRowCompleted(y));
         Assert.Throws<ArgumentOutOfRangeException>(() => buffer.GetRow(y).Length);
     }
 

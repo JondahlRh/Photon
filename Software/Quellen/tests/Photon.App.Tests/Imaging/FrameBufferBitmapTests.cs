@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
 // Author:        ChatGPT Codex, Luca Lengl
-// AI Assistance: ChatGPT Codex for bitmap conversion regression tests; Claude for Information, Bugs and Warnings
+// AI Assistance: ChatGPT Codex for bitmap conversion regression tests; Claude for Information, Bugs, Warnings and tile tests
 // -----------------------------------------------------------------------------
 
 using System.Numerics;
@@ -80,18 +80,18 @@ public sealed class FrameBufferBitmapTests : IClassFixture<AvaloniaFixture>
         buffer.SetPixel(0, 0, Vector3.One);
         buffer.SetPixel(0, 1, Vector3.One);
         buffer.MarkTileCompleted(0);
-        var copiedRows = new bool[2];
+        var copiedTiles = new bool[2];
         using var bitmap = FrameBufferBitmap.CreateEmpty(buffer);
 
-        int firstCopy = FrameBufferBitmap.CopyCompletedRows(bitmap, buffer, copiedRows);
+        int firstCopy = FrameBufferBitmap.CopyCompletedTiles(bitmap, buffer, copiedTiles);
 
         Assert.Equal(1, firstCopy);
         Assert.Equal(new byte[] { 255, 255, 255, 255 }, ReadRow(bitmap, 0));
         Assert.Equal(new byte[] { 0, 0, 0, 255 }, ReadRow(bitmap, 1));
 
         buffer.MarkTileCompleted(1);
-        int secondCopy = FrameBufferBitmap.CopyCompletedRows(bitmap, buffer, copiedRows);
-        int thirdCopy = FrameBufferBitmap.CopyCompletedRows(bitmap, buffer, copiedRows);
+        int secondCopy = FrameBufferBitmap.CopyCompletedTiles(bitmap, buffer, copiedTiles);
+        int thirdCopy = FrameBufferBitmap.CopyCompletedTiles(bitmap, buffer, copiedTiles);
 
         Assert.Equal(1, secondCopy);
         Assert.Equal(0, thirdCopy);
@@ -99,16 +99,64 @@ public sealed class FrameBufferBitmapTests : IClassFixture<AvaloniaFixture>
     }
 
     [Fact]
-    public void RowFlagsMustMatchBufferHeight()
+    public void CompletedTileIsCopiedOnlyIntoItsArea()
+    {
+        // 3 x 2 pixels in 2 x 2 tiles: tile 0 covers columns 0-1, tile 1 covers column 2.
+        var buffer = new FrameBuffer(3, 2, 2, 2);
+        for (int y = 0; y < 2; y++)
+        {
+            for (int x = 0; x < 3; x++)
+            {
+                buffer.SetPixel(x, y, Vector3.One);
+            }
+        }
+
+        var copiedTiles = new bool[2];
+        using var bitmap = FrameBufferBitmap.CreateEmpty(buffer);
+        buffer.MarkTileCompleted(1);
+
+        int firstCopy = FrameBufferBitmap.CopyCompletedTiles(bitmap, buffer, copiedTiles);
+
+        Assert.Equal(1, firstCopy);
+        Assert.False(copiedTiles[0]);
+        Assert.True(copiedTiles[1]);
+        byte[] onlyRightPixel = [0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255];
+        Assert.Equal(onlyRightPixel, ReadRow(bitmap, 0));
+        Assert.Equal(onlyRightPixel, ReadRow(bitmap, 1));
+
+        buffer.MarkTileCompleted(0);
+        int secondCopy = FrameBufferBitmap.CopyCompletedTiles(bitmap, buffer, copiedTiles);
+
+        Assert.Equal(1, secondCopy);
+        byte[] allWhite = [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255];
+        Assert.Equal(allWhite, ReadRow(bitmap, 0));
+        Assert.Equal(allWhite, ReadRow(bitmap, 1));
+    }
+
+    [Fact]
+    public void TileFlagsMustMatchTileCount()
     {
         var buffer = new FrameBuffer(2, 2);
         using var bitmap = FrameBufferBitmap.CreateEmpty(buffer);
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            FrameBufferBitmap.CopyCompletedRows(bitmap, buffer, new bool[1])
+            FrameBufferBitmap.CopyCompletedTiles(bitmap, buffer, new bool[1])
         );
 
-        Assert.Equal("copiedRows", exception.ParamName);
+        Assert.Equal("copiedTiles", exception.ParamName);
+    }
+
+    [Fact]
+    public void BitmapMustMatchBufferSize()
+    {
+        var buffer = new FrameBuffer(2, 2);
+        using var bitmap = FrameBufferBitmap.CreateEmpty(new FrameBuffer(3, 2));
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            FrameBufferBitmap.CopyCompletedTiles(bitmap, buffer, new bool[buffer.TileCount])
+        );
+
+        Assert.Equal("bitmap", exception.ParamName);
     }
 
     [Theory]

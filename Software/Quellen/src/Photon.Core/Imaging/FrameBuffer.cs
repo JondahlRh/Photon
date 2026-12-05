@@ -182,7 +182,9 @@ public sealed class FrameBuffer
     /// <param name="y">The row, from 0 (top) to <see cref="Height"/> - 1.</param>
     /// <returns>The colors of the row from left to right.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="y"/> is outside the image.</exception>
-    /// <remarks>Only read rows for which <see cref="IsRowCompleted"/> returns <c>true</c>.</remarks>
+    /// <remarks>
+    /// Only read pixels of tiles for which <see cref="IsTileCompleted"/> returns <c>true</c>.
+    /// </remarks>
     public ReadOnlySpan<Vector3> GetRow(int y)
     {
         ValidateRow(y);
@@ -218,28 +220,6 @@ public sealed class FrameBuffer
     {
         ValidateTile(index);
         return Volatile.Read(ref _completedTiles[index]) == 1;
-    }
-
-    /// <summary>
-    /// Determines whether every tile that covers a row is marked as completed.
-    /// </summary>
-    /// <param name="y">The row, from 0 (top) to <see cref="Height"/> - 1.</param>
-    /// <returns><c>true</c> if the whole row is completed; otherwise, <c>false</c>.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="y"/> is outside the image.</exception>
-    public bool IsRowCompleted(int y)
-    {
-        ValidateRow(y);
-
-        int firstTile = y / TileHeight * TileColumns;
-        for (int index = firstTile; index < firstTile + TileColumns; index++)
-        {
-            if (Volatile.Read(ref _completedTiles[index]) == 0)
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /// <summary>
