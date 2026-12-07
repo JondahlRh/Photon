@@ -1,11 +1,16 @@
 // -----------------------------------------------------------------------------
 // Author:        XISander, BrackyDayn, MJZgh, Florian, Luca Lengl
-// AI Assistance: Claude for project skeleton, information and bugs; ChatGpt Codex for help with understanding, merge conflict resolution and free camera input;
+// AI Assistance: Claude for help with setup and fixes; ChatGpt Codex for help with understanding, merge conflict resolution and free camera input;
 // -----------------------------------------------------------------------------
+
+// Reference (pointer input, dragging, and scrolling): https://docs.avaloniaui.net/docs/input-interaction/pointer
+
 using System;
+using System.Collections.Generic;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -67,7 +72,7 @@ public partial class MainWindow : Window
 
         _preview.UpdateCamera(viewModel.CameraOrientation, (float)viewModel.CameraZoom);
 
-        _preview.UpdateLight(viewModel.PreviewLight);
+        _preview.UpdateLights(viewModel.PreviewLights);
     }
 
     /// <summary>
@@ -92,9 +97,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (e.PropertyName == nameof(MainWindowViewModel.PreviewLight))
+        if (e.PropertyName == nameof(MainWindowViewModel.PreviewLights))
         {
-            _preview.UpdateLight(viewModel.PreviewLight);
+            _preview.UpdateLights(viewModel.PreviewLights);
             return;
         }
 
@@ -221,7 +226,7 @@ public partial class MainWindow : Window
 
         double factor = Math.Pow(1.1, e.Delta.Y);
 
-        viewModel.CameraZoom = Math.Clamp(viewModel.CameraZoom * factor, 0.1, 2.0);
+        viewModel.CameraZoom = Math.Clamp(viewModel.CameraZoom * factor, 0.1, 10.0);
 
         e.Handled = true;
     }
