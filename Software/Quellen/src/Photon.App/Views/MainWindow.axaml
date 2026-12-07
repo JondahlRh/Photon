@@ -1,3 +1,8 @@
+<!--
+AI Assistance: ChatGPT Codex for help with light controls, bindings, and zoom settings.
+Reference (light list and selection): https://docs.avaloniaui.net/controls/data-display/collections/listbox
+Reference (command bindings): https://docs.avaloniaui.net/docs/how-to/mvvm-how-to
+-->
 <Window
   xmlns:views="clr-namespace:Photon.App.Views"
   xmlns="https://github.com/avaloniaui"
@@ -95,7 +100,7 @@
               Text="{Binding CameraZoom, StringFormat='Zoom: {0:0.00}×'}"
               Classes="label"
             />
-            <Slider Minimum="0.1" Maximum="2" Value="{Binding CameraZoom}" />
+            <Slider Minimum="0.1" Maximum="10" Value="{Binding CameraZoom}" />
 
             <TextBlock Text="Position (X, Y, Z)" Classes="label" />
             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
@@ -147,26 +152,103 @@
               Text="No lights yet"
               Classes="label"
               FontStyle="Italic"
-              IsVisible="{Binding !HasLight}"
+              IsVisible="{Binding !HasLights}"
             />
+
+            <ListBox
+              ItemsSource="{Binding Lights}"
+              SelectedItem="{Binding SelectedLight, Mode=TwoWay}"
+              MaxHeight="150"
+              IsVisible="{Binding HasLights}"
+            >
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:LightViewModel">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
 
             <Border
               BorderBrush="Gray"
               BorderThickness="1"
               Padding="8"
-              IsVisible="{Binding HasLight}"
+              IsVisible="{Binding HasSelectedLight}"
             >
               <StackPanel Spacing="6">
-                <TextBlock Text="Light 1 — White" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding SelectedLight.Name}" FontWeight="SemiBold" />
                 <TextBlock Text="Position (X, Y, Z)" Classes="label" />
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
-                  <TextBox Grid.Column="0" Text="{Binding Light.PositionX}" />
-                  <TextBox Grid.Column="1" Text="{Binding Light.PositionY}" />
-                  <TextBox Grid.Column="2" Text="{Binding Light.PositionZ}" />
+                  <TextBox Grid.Column="0" Text="{Binding SelectedLight.PositionX, Mode=TwoWay}" />
+                  <TextBox Grid.Column="1" Text="{Binding SelectedLight.PositionY, Mode=TwoWay}" />
+                  <TextBox Grid.Column="2" Text="{Binding SelectedLight.PositionZ, Mode=TwoWay}" />
+                </Grid>
+                <TextBlock Text="Move relative to camera" Classes="label" />
+                <Grid
+                  ColumnDefinitions="*,*"
+                  RowDefinitions="Auto,Auto,Auto"
+                  ColumnSpacing="4"
+                  RowSpacing="4"
+                >
+                  <Button
+                    Grid.Row="0"
+                    Grid.Column="0"
+                    Content="Left"
+                    Command="{Binding MoveLightLeftCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                  />
+                  <Button
+                    Grid.Row="0"
+                    Grid.Column="1"
+                    Content="Right"
+                    Command="{Binding MoveLightRightCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                  />
+                  <Button
+                    Grid.Row="1"
+                    Grid.Column="0"
+                    Content="Up"
+                    Command="{Binding MoveLightUpCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                  />
+                  <Button
+                    Grid.Row="1"
+                    Grid.Column="1"
+                    Content="Down"
+                    Command="{Binding MoveLightDownCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                  />
+                  <Button
+                    Grid.Row="2"
+                    Grid.Column="0"
+                    Content="Forward"
+                    Command="{Binding MoveLightForwardCommand}"
+                    ToolTip.Tip="Move away from the camera"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                  />
+                  <Button
+                    Grid.Row="2"
+                    Grid.Column="1"
+                    Content="Backward"
+                    Command="{Binding MoveLightBackwardCommand}"
+                    ToolTip.Tip="Move toward the camera"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                  />
                 </Grid>
                 <Grid ColumnDefinitions="*, 90">
                   <TextBlock Text="Intensity" VerticalAlignment="Center" />
-                  <TextBox Grid.Column="1" Text="{Binding Light.Intensity}" />
+                  <TextBox Grid.Column="1" Text="{Binding SelectedLight.Intensity, Mode=TwoWay}" />
+                </Grid>
+                <TextBlock Text="Color (R, G, B: 0–1)" Classes="label" />
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
+                  <TextBox Grid.Column="0" Text="{Binding SelectedLight.ColorR, Mode=TwoWay}" />
+                  <TextBox Grid.Column="1" Text="{Binding SelectedLight.ColorG, Mode=TwoWay}" />
+                  <TextBox Grid.Column="2" Text="{Binding SelectedLight.ColorB, Mode=TwoWay}" />
                 </Grid>
                 <Button
                   Content="Remove Light"
@@ -179,7 +261,6 @@
             <Button
               Content="+ Add Light"
               Command="{Binding AddLightCommand}"
-              IsEnabled="{Binding !HasLight}"
               HorizontalAlignment="Stretch"
               HorizontalContentAlignment="Center"
             />

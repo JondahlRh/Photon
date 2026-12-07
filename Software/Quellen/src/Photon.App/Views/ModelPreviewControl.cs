@@ -1,8 +1,13 @@
 // -----------------------------------------------------------------------------
 // Author:        BrackyDayn
-// AI Assistance: ChatGpt Codex for summary, Exeptions and free camera orientation, inspiration from https://opentk.net/learn/chapter1/2-hello-triangle.html?tabs=onload-opentk4%2Conrender-opentk4%2Cresize-opentk4
+// AI Assistance: ChatGPT Codex for help with summaries, exceptions, and camera/light updates.
 // -----------------------------------------------------------------------------
+// Inspiration (OpenGL setup): https://opentk.net/learn/chapter1/2-hello-triangle.html
+// Reference (render callbacks): https://api-docs.avaloniaui.net/docs/T_Avalonia_OpenGL_Controls_OpenGlControlBase
+
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Avalonia;
 using Avalonia.Controls;
@@ -28,8 +33,10 @@ public sealed class ModelPreviewControl : OpenGlControlBase, ICustomHitTest
     /// <summary>The current camera rotation.</summary>
     private Quaternion _cameraOrientation = Quaternion.Identity;
 
-    /// <summary>The current point light, or null when none is active.</summary>
-    private PointLight? _light;
+    /// <summary>
+    /// The point-light snapshots currently displayed in the preview.
+    /// </summary>
+    private IReadOnlyList<PointLight> _lights = Array.Empty<PointLight>();
 
     /// <summary>The current camera zoom factor.</summary>
     private float _cameraZoom = 1f;
@@ -98,7 +105,7 @@ public sealed class ModelPreviewControl : OpenGlControlBase, ICustomHitTest
         int width = Math.Max(1, (int)(Bounds.Width * scaling));
         int height = Math.Max(1, (int)(Bounds.Height * scaling));
 
-        _renderer.Render(fb, width, height, _cameraOrientation, _cameraZoom, _light);
+        _renderer.Render(fb, width, height, _cameraOrientation, _cameraZoom, _lights);
     }
 
     /// <inheritdoc/>
@@ -130,12 +137,14 @@ public sealed class ModelPreviewControl : OpenGlControlBase, ICustomHitTest
     }
 
     /// <summary>
-    /// Updates the point light and requests a preview frame.
+    /// Updates the point lights and requests a preview frame.
     /// </summary>
-    /// <param name="light">The point light, or null to remove it.</param>
-    public void UpdateLight(PointLight? light)
+    /// <param name="lights">
+    /// The lights to display. An empty collection removes all point lights.
+    /// </param>
+    public void UpdateLights(IReadOnlyList<PointLight> lights)
     {
-        _light = light;
+        _lights = lights.ToArray();
         RequestNextFrameRendering();
     }
 

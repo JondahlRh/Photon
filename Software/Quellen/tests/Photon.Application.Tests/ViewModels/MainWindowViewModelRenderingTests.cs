@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
-// Author:        Luca Lengl
-// AI Assistance: Claude for Information, Bugs and Warnings
+// Author:        Luca Lengl, ChatGpt Codex
+// AI Assistance: Claude for Information, Bugs and Warnings, Chatgpt Codex for Light tests
 // -----------------------------------------------------------------------------
 
 using System.Numerics;
@@ -104,10 +104,12 @@ public sealed class MainWindowViewModelRenderingTests
         FrameBuffer unlit = Assert.IsType<FrameBuffer>(viewModel.RenderResult);
 
         viewModel.AddLightCommand.Execute(null);
-        LightViewModel light = Assert.IsType<LightViewModel>(viewModel.Light);
+        LightViewModel light = Assert.Single(viewModel.Lights);
         light.PositionX = 0f;
         light.PositionY = 2f;
         light.PositionZ = 0f;
+        // The editor scales intensity by 0.1; keep this shadow-contrast check strongly lit.
+        light.Intensity = 20f;
         await viewModel.StartRenderCommand.ExecuteAsync(null);
         FrameBuffer lit = Assert.IsType<FrameBuffer>(viewModel.RenderResult);
 
@@ -131,6 +133,65 @@ public sealed class MainWindowViewModelRenderingTests
             $"The floor next to the square is not shadowed: {shadow}."
         );
         Assert.True(Brightness(shadow) > 0f);
+    }
+
+    [Fact]
+    public async Task RenderCombinesColoredLightsAndUsesEditsAndRemovals()
+    {
+        using var model = new TestObjFile();
+        var viewModel = new MainWindowViewModel
+        {
+            RenderWidth = 21,
+            RenderHeight = 21,
+            CameraOrientation = Quaternion.Identity,
+        };
+        await viewModel.LoadModelAsync(model.Path);
+        await viewModel.StartRenderCommand.ExecuteAsync(null);
+        Vector3 ambient = Assert.IsType<FrameBuffer>(viewModel.RenderResult).GetPixel(10, 10);
+
+        viewModel.AddLightCommand.Execute(null);
+        LightViewModel red = Assert.Single(viewModel.Lights);
+        red.PositionX = 0f;
+        red.PositionY = 0f;
+        red.PositionZ = 5f;
+        red.ColorR = 1f;
+        red.ColorG = 0f;
+        red.ColorB = 0f;
+        red.Intensity = 2f;
+        await viewModel.StartRenderCommand.ExecuteAsync(null);
+        Vector3 redOnly = Assert.IsType<FrameBuffer>(viewModel.RenderResult).GetPixel(10, 10);
+
+        viewModel.AddLightCommand.Execute(null);
+        LightViewModel green = viewModel.Lights[1];
+        green.PositionX = 0f;
+        green.PositionY = 0f;
+        green.PositionZ = 5f;
+        green.ColorR = 0f;
+        green.ColorG = 1f;
+        green.ColorB = 0f;
+        green.Intensity = 2f;
+        await viewModel.StartRenderCommand.ExecuteAsync(null);
+        Vector3 combined = Assert.IsType<FrameBuffer>(viewModel.RenderResult).GetPixel(10, 10);
+
+        Assert.True(combined.X > ambient.X + 0.05f);
+        Assert.True(combined.Y > redOnly.Y + 0.05f);
+        Assert.True(MathF.Abs(combined.X - redOnly.X) < 1e-5f);
+        Assert.True(MathF.Abs(combined.Z - ambient.Z) < 1e-5f);
+
+        // Red is unselected, but changing it must still affect the next render.
+        red.Intensity = 0f;
+        await viewModel.StartRenderCommand.ExecuteAsync(null);
+        Vector3 greenOnly = Assert.IsType<FrameBuffer>(viewModel.RenderResult).GetPixel(10, 10);
+
+        Assert.True(MathF.Abs(greenOnly.X - ambient.X) < 1e-5f);
+        Assert.True(MathF.Abs(greenOnly.Y - combined.Y) < 1e-5f);
+
+        viewModel.RemoveLightCommand.Execute(null);
+        await viewModel.StartRenderCommand.ExecuteAsync(null);
+        Vector3 removed = Assert.IsType<FrameBuffer>(viewModel.RenderResult).GetPixel(10, 10);
+
+        Assert.Same(red, Assert.Single(viewModel.Lights));
+        Assert.True(Vector3.Distance(ambient, removed) < 1e-5f);
     }
 
     [Theory]
