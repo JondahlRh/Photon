@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
-// Author:        Jondahl Rhenius
-// AI Assistance: Copilot for information & documentation
+// Author:        Jondahl Rhenius, XISander
+// AI Assistance: Copilot for information & documentation; Claude for tile benchmarks
 // -----------------------------------------------------------------------------
 
 namespace Photon.Benchmarks;
@@ -32,15 +32,19 @@ public sealed record BenchmarkEnvironment(
 /// <param name="ImageHeight">The rendered image height in pixels.</param>
 /// <param name="DurationMilliseconds">The elapsed benchmark execution time, including setup and warm-up renders.</param>
 /// <param name="ModelCount">The number of models tested.</param>
-/// <param name="AccelerationStructureCount">The number of acceleration structures tested.</param>
-/// <param name="RunsPerModelAndAccelerationStructure">The number of runs per model and acceleration structure.</param>
+/// <param name="AccelerationStructureCount">The number of configured acceleration structures.</param>
+/// <param name="TilingCount">The number of configured tilings.</param>
+/// <param name="RunsPerCase">
+/// The number of measured runs per combination of model, acceleration structure and tiling.
+/// </param>
 public sealed record BenchmarkSummary(
     int ImageWidth,
     int ImageHeight,
     double DurationMilliseconds,
     int ModelCount,
     int AccelerationStructureCount,
-    int RunsPerModelAndAccelerationStructure
+    int TilingCount,
+    int RunsPerCase
 );
 
 /// <summary>
@@ -60,7 +64,7 @@ public sealed record BenchmarkReport(
 /// </summary>
 /// <param name="ModelName">The display name of the benchmarked model.</param>
 /// <param name="TriangleCount">The number of triangles in the scene.</param>
-/// <param name="Results">The results for each acceleration structure.</param>
+/// <param name="Results">The results for each combination of acceleration structure and tiling.</param>
 public sealed record ModelBenchmarkResult(
     string ModelName,
     int TriangleCount,
@@ -68,15 +72,27 @@ public sealed record ModelBenchmarkResult(
 );
 
 /// <summary>
-/// Contains the aggregated measurements for one acceleration structure on a model.
+/// Contains the aggregated measurements for one acceleration structure and tiling on a model.
 /// </summary>
 /// <param name="AccelerationStructureName">The name of the acceleration structure implementation.</param>
+/// <param name="TilingName">The name of the tiling.</param>
+/// <param name="TileWidth">The tile width in pixels actually used for the image.</param>
+/// <param name="TileHeight">The tile height in pixels actually used for the image.</param>
+/// <param name="TileCount">The number of tiles the image was divided into.</param>
 /// <param name="AverageAccelerationStructureBuildMilliseconds">The average time to build the acceleration structure, in milliseconds.</param>
 /// <param name="AverageRenderMilliseconds">The average render time, in milliseconds.</param>
+/// <param name="MedianRenderMilliseconds">The median render time, in milliseconds.</param>
+/// <param name="StandardDeviationRenderMilliseconds">The sample standard deviation of the render time, in milliseconds.</param>
 /// <param name="PrimaryRaysPerSecond">The aggregate number of primary rays rendered per second.</param>
 public sealed record BenchmarkResult(
     string AccelerationStructureName,
+    string TilingName,
+    int TileWidth,
+    int TileHeight,
+    int TileCount,
     double AverageAccelerationStructureBuildMilliseconds,
     double AverageRenderMilliseconds,
+    double MedianRenderMilliseconds,
+    double StandardDeviationRenderMilliseconds,
     double PrimaryRaysPerSecond
 );

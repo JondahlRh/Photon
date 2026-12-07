@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------
-// Author:        Jondahl Rhenius, Luca Lengl
+// Author:        Jondahl Rhenius, Luca Lengl, XISander
 // AI Assistance: Claude for Information, Bug and Warning
 // -----------------------------------------------------------------------------
 
@@ -13,7 +13,7 @@ namespace Photon.Core.Rendering;
 /// <param name="BackgroundColor">Linear RGB color for rays that hit nothing.</param>
 /// <param name="MaxDepth">Maximum recursion depth for reflection and refraction.</param>
 /// <param name="MaxDegreeOfParallelism">
-/// Maximum number of rows rendered at the same time: -1 uses all available cores,
+/// Maximum number of tiles rendered at the same time: -1 uses all available cores,
 /// otherwise the value must be greater than zero.
 /// </param>
 public sealed record RenderSettings(

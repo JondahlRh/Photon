@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------
-// Author:        Luca Lengl
+// Author:        Luca Lengl, XISander
 // AI Assistance: Claude for Information, Bug and Warning
 // -----------------------------------------------------------------------------
 
@@ -12,7 +12,7 @@ using Photon.Core.Scenes;
 namespace Photon.Application.ViewModels;
 
 /// <summary>
-/// Provides data for the window of one render. Reads the progress and the finished rows of its
+/// Provides data for the window of one render. Reads the progress and the finished tiles of its
 /// <see cref="RenderJob"/> in a fixed interval while the render runs.
 /// </summary>
 public sealed partial class RenderViewModel : ObservableObject, IDisposable
@@ -20,7 +20,7 @@ public sealed partial class RenderViewModel : ObservableObject, IDisposable
     /// <summary>Renders the image.</summary>
     private readonly IRenderer _renderer;
 
-    /// <summary>The share of finished rows in percent, from 0 to 100.</summary>
+    /// <summary>The share of finished pixels in percent, from 0 to 100.</summary>
     [ObservableProperty]
     private double _progressPercent;
 
@@ -57,7 +57,7 @@ public sealed partial class RenderViewModel : ObservableObject, IDisposable
     public event EventHandler? FrameUpdated;
 
     /// <summary>
-    /// Gets the interval in which progress and finished rows are read.
+    /// Gets the interval in which progress and finished tiles are read.
     /// </summary>
     public static TimeSpan RefreshInterval { get; } = TimeSpan.FromMilliseconds(100);
 
@@ -67,7 +67,7 @@ public sealed partial class RenderViewModel : ObservableObject, IDisposable
     public RenderJob Job { get; }
 
     /// <summary>
-    /// Gets the buffer that receives the image; only completed rows may be read.
+    /// Gets the buffer that receives the image; only completed tiles may be read.
     /// </summary>
     public FrameBuffer FrameBuffer => Job.FrameBuffer;
 

@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
-// Author:        ChatGPT Codex, Luca Lengl
-// AI Assistance: ChatGPT Codex for bitmap conversion regression tests; Claude for Information, Bugs and Warnings
+// Author:        ChatGPT Codex, Luca Lengl, XISander
+// AI Assistance: ChatGPT Codex for bitmap conversion regression tests; Claude for Information, Bugs, Warnings and tile tests
 // -----------------------------------------------------------------------------
 
 using System.Numerics;
@@ -26,8 +26,8 @@ public sealed class FrameBufferBitmapTests : IClassFixture<AvaloniaFixture>
     [Fact]
     public void PartlyRenderedBufferIsRejected()
     {
-        var buffer = new FrameBuffer(3, 2);
-        buffer.MarkRowCompleted(0);
+        var buffer = new FrameBuffer(3, 2, 3, 1);
+        buffer.MarkTileCompleted(0);
 
         var exception = Assert.Throws<ArgumentException>(() => FrameBufferBitmap.Create(buffer));
 
@@ -37,15 +37,15 @@ public sealed class FrameBufferBitmapTests : IClassFixture<AvaloniaFixture>
     [Fact]
     public void BitmapPreservesPixelOrderAcrossNonSquareRows()
     {
-        var buffer = new FrameBuffer(3, 2);
+        var buffer = new FrameBuffer(3, 2, 3, 1);
         buffer.SetPixel(0, 0, Vector3.UnitX);
         buffer.SetPixel(1, 0, Vector3.UnitY);
         buffer.SetPixel(2, 0, Vector3.UnitZ);
         buffer.SetPixel(0, 1, Vector3.One);
         buffer.SetPixel(1, 1, Vector3.Zero);
         buffer.SetPixel(2, 1, new Vector3(1f, 1f, 0f));
-        buffer.MarkRowCompleted(0);
-        buffer.MarkRowCompleted(1);
+        buffer.MarkTileCompleted(0);
+        buffer.MarkTileCompleted(1);
 
         using var bitmap = FrameBufferBitmap.Create(buffer);
 
@@ -76,22 +76,22 @@ public sealed class FrameBufferBitmapTests : IClassFixture<AvaloniaFixture>
     [Fact]
     public void OnlyNewlyCompletedRowsAreCopied()
     {
-        var buffer = new FrameBuffer(1, 2);
+        var buffer = new FrameBuffer(1, 2, 1, 1);
         buffer.SetPixel(0, 0, Vector3.One);
         buffer.SetPixel(0, 1, Vector3.One);
-        buffer.MarkRowCompleted(0);
-        var copiedRows = new bool[2];
+        buffer.MarkTileCompleted(0);
+        var copiedTiles = new bool[2];
         using var bitmap = FrameBufferBitmap.CreateEmpty(buffer);
 
-        int firstCopy = FrameBufferBitmap.CopyCompletedRows(bitmap, buffer, copiedRows);
+        int firstCopy = FrameBufferBitmap.CopyCompletedTiles(bitmap, buffer, copiedTiles);
 
         Assert.Equal(1, firstCopy);
         Assert.Equal(new byte[] { 255, 255, 255, 255 }, ReadRow(bitmap, 0));
         Assert.Equal(new byte[] { 0, 0, 0, 255 }, ReadRow(bitmap, 1));
 
-        buffer.MarkRowCompleted(1);
-        int secondCopy = FrameBufferBitmap.CopyCompletedRows(bitmap, buffer, copiedRows);
-        int thirdCopy = FrameBufferBitmap.CopyCompletedRows(bitmap, buffer, copiedRows);
+        buffer.MarkTileCompleted(1);
+        int secondCopy = FrameBufferBitmap.CopyCompletedTiles(bitmap, buffer, copiedTiles);
+        int thirdCopy = FrameBufferBitmap.CopyCompletedTiles(bitmap, buffer, copiedTiles);
 
         Assert.Equal(1, secondCopy);
         Assert.Equal(0, thirdCopy);
@@ -99,16 +99,64 @@ public sealed class FrameBufferBitmapTests : IClassFixture<AvaloniaFixture>
     }
 
     [Fact]
-    public void RowFlagsMustMatchBufferHeight()
+    public void CompletedTileIsCopiedOnlyIntoItsArea()
+    {
+        // 3 x 2 pixels in 2 x 2 tiles: tile 0 covers columns 0-1, tile 1 covers column 2.
+        var buffer = new FrameBuffer(3, 2, 2, 2);
+        for (int y = 0; y < 2; y++)
+        {
+            for (int x = 0; x < 3; x++)
+            {
+                buffer.SetPixel(x, y, Vector3.One);
+            }
+        }
+
+        var copiedTiles = new bool[2];
+        using var bitmap = FrameBufferBitmap.CreateEmpty(buffer);
+        buffer.MarkTileCompleted(1);
+
+        int firstCopy = FrameBufferBitmap.CopyCompletedTiles(bitmap, buffer, copiedTiles);
+
+        Assert.Equal(1, firstCopy);
+        Assert.False(copiedTiles[0]);
+        Assert.True(copiedTiles[1]);
+        byte[] onlyRightPixel = [0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255];
+        Assert.Equal(onlyRightPixel, ReadRow(bitmap, 0));
+        Assert.Equal(onlyRightPixel, ReadRow(bitmap, 1));
+
+        buffer.MarkTileCompleted(0);
+        int secondCopy = FrameBufferBitmap.CopyCompletedTiles(bitmap, buffer, copiedTiles);
+
+        Assert.Equal(1, secondCopy);
+        byte[] allWhite = [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255];
+        Assert.Equal(allWhite, ReadRow(bitmap, 0));
+        Assert.Equal(allWhite, ReadRow(bitmap, 1));
+    }
+
+    [Fact]
+    public void TileFlagsMustMatchTileCount()
     {
         var buffer = new FrameBuffer(2, 2);
         using var bitmap = FrameBufferBitmap.CreateEmpty(buffer);
 
         var exception = Assert.Throws<ArgumentException>(() =>
-            FrameBufferBitmap.CopyCompletedRows(bitmap, buffer, new bool[1])
+            FrameBufferBitmap.CopyCompletedTiles(bitmap, buffer, new bool[buffer.TileCount + 1])
         );
 
-        Assert.Equal("copiedRows", exception.ParamName);
+        Assert.Equal("copiedTiles", exception.ParamName);
+    }
+
+    [Fact]
+    public void BitmapMustMatchBufferSize()
+    {
+        var buffer = new FrameBuffer(2, 2);
+        using var bitmap = FrameBufferBitmap.CreateEmpty(new FrameBuffer(3, 2));
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            FrameBufferBitmap.CopyCompletedTiles(bitmap, buffer, new bool[buffer.TileCount])
+        );
+
+        Assert.Equal("bitmap", exception.ParamName);
     }
 
     [Theory]
@@ -124,7 +172,7 @@ public sealed class FrameBufferBitmapTests : IClassFixture<AvaloniaFixture>
     {
         var buffer = new FrameBuffer(1, 1);
         buffer.SetPixel(0, 0, new Vector3(linear));
-        buffer.MarkRowCompleted(0);
+        buffer.MarkTileCompleted(0);
 
         using var bitmap = FrameBufferBitmap.Create(buffer);
 

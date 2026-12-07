@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
-// Author:        Jondahl Rhenius, Florian Hipp, Luca Lengl
-// AI Assistance: Autocompletion, Copilot for Information, Claude for Information, Bug and parallel rendering
+// Author:        Jondahl Rhenius, Florian Hipp, Luca Lengl, XISander
+// AI Assistance: Autocompletion, Copilot for Information, Claude for Information, Bug, parallel and tile rendering
 // -----------------------------------------------------------------------------
 
 using System.Diagnostics;
@@ -85,12 +85,12 @@ public sealed class RayTracer : IRenderer
 
         try
         {
-            // Each row is rendered by exactly one worker that writes only its own pixels.
+            // Each tile is rendered by exactly one worker that writes only its own pixels.
             Parallel.For(
                 0,
-                target.Height,
+                target.TileCount,
                 parallelOptions,
-                y => RenderRow(y, scene, settings, accelerationStructure, target)
+                index => RenderTile(index, scene, settings, accelerationStructure, target)
             );
         }
         catch (AggregateException exception)
@@ -112,28 +112,33 @@ public sealed class RayTracer : IRenderer
     }
 
     /// <summary>
-    /// Renders one image row and marks it as completed in the buffer.
+    /// Renders one tile row by row and marks it as completed in the buffer.
     /// </summary>
-    /// <param name="y">The row to render.</param>
+    /// <param name="index">The number of the tile to render.</param>
     /// <param name="scene">The scene to render.</param>
     /// <param name="settings">The render settings.</param>
     /// <param name="accelerationStructure">Finds the nearest hit of a ray.</param>
-    /// <param name="target">The buffer that receives the row.</param>
-    private void RenderRow(
-        int y,
+    /// <param name="target">The buffer that receives the tile.</param>
+    private void RenderTile(
+        int index,
         Scene scene,
         RenderSettings settings,
         IAccelerationStructure accelerationStructure,
         FrameBuffer target
     )
     {
-        for (int x = 0; x < target.Width; x++)
+        Tile tile = target.GetTile(index);
+
+        for (int y = tile.Y; y < tile.Y + tile.Height; y++)
         {
-            var ray = scene.Camera.CreatePrimaryRay(x, y);
-            target.SetPixel(x, y, Trace(ray, scene, settings, accelerationStructure));
+            for (int x = tile.X; x < tile.X + tile.Width; x++)
+            {
+                var ray = scene.Camera.CreatePrimaryRay(x, y);
+                target.SetPixel(x, y, Trace(ray, scene, settings, accelerationStructure));
+            }
         }
 
-        target.MarkRowCompleted(y);
+        target.MarkTileCompleted(index);
     }
 
     /// <summary>
