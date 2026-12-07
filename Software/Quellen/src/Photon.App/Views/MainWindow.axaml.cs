@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------
-// Author:        XISander, BrackyDayn, MJZgh, Florian
+// Author:        XISander, BrackyDayn, MJZgh, Florian, Luca Lengl
 // AI Assistance: Claude for help with setup and fixes; ChatGpt Codex for help with understanding, merge conflict resolution and free camera input;
 // -----------------------------------------------------------------------------
 
