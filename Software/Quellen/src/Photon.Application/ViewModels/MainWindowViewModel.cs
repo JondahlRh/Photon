@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
-// Author:        BrackyDayn, Florian Hipp, MJZgh
-// AI Assistance: ChatGPT for help with summaries and exceptions; Claude for help with logging; ChatGPT Codex for help with merges, camera controls, and multiple lights.
+// Author:        BrackyDayn, Florian Hipp, MJZgh, Luca Lengl
+// AI Assistance: ChatGpt for Triangle coordiantes, Summary and Exeptions; Claude for logging documentation; ChatGPT Codex for merge conflict resolution and free camera rotation; Claude for live rendering
 // -----------------------------------------------------------------------------
 // Inspiration (MVVM and commands): https://docs.avaloniaui.net/docs/how-to/mvvm-how-to
 // Reference (camera rotation): https://learn.microsoft.com/en-us/dotnet/api/system.numerics.quaternion.createfromrotationmatrix?view=net-10.0
@@ -13,7 +13,6 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -78,11 +77,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private PointLight[] _previewLights = Array.Empty<PointLight>();
 
     /// <summary>The renderer used to generate images.</summary>
-    private readonly RayTracer _renderer = new RayTracer();
+    private readonly RayTracer _renderer = new RayTracer(AccelerationStructureFactory.CreateBvh);
 
     /// <summary>The most recent completed render.</summary>
     [ObservableProperty]
     private FrameBuffer? _renderResult;
+
+    /// <summary>
+    /// Raised when a render starts, so the view can show it in its own window while it runs.
+    /// </summary>
+    public event EventHandler<RenderViewModel>? RenderStarted;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MainWindowViewModel"/> class.
@@ -300,15 +304,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
         try
         {
             Scene scene = CreateRenderScene();
-            var target = new FrameBuffer(scene.Camera.Width, scene.Camera.Height);
+            using var render = new RenderViewModel(scene, RenderSettings.Default, _renderer);
+            render.FrameUpdated += (_, _) => ProgressPercent = render.ProgressPercent;
 
             LogRenderStarted(RenderWidth, RenderHeight, SamplesPerPixel, MaxRecursionDepth);
+            RenderStarted?.Invoke(this, render);
 
-            RenderStatistics statistics = await Task.Run(() =>
-                _renderer.Render(scene, RenderSettings.Default, target, CancellationToken.None)
-            );
+            RenderStatistics statistics = await render.RunAsync();
 
-            RenderResult = target;
+            RenderResult = render.FrameBuffer;
             ProgressPercent = 100;
             HasRenderResult = true;
             IsResultVisible = true;
@@ -318,7 +322,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 statistics.Width,
                 statistics.Height,
                 statistics.TriangleCount,
-                statistics.BvhBuildTime.TotalMilliseconds,
+                statistics.AccelerationStructureBuildTime.TotalMilliseconds,
                 statistics.RenderTime.TotalMilliseconds,
                 statistics.RaysPerSecond
             );
@@ -530,18 +534,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <param name="width">The image width.</param>
     /// <param name="height">The image height.</param>
     /// <param name="triangles">The number of triangles.</param>
-    /// <param name="bvhMilliseconds">The BVH build time in milliseconds.</param>
+    /// <param name="accelerationStructureMilliseconds">The acceleration structure build time in milliseconds.</param>
     /// <param name="renderMilliseconds">The render time in milliseconds.</param>
     /// <param name="raysPerSecond">The primary rays per second.</param>
     [LoggerMessage(
         Level = LogLevel.Information,
-        Message = "Render statistics: {Width}x{Height}, {Triangles} triangles, BVH build {BvhMilliseconds:F1} ms, render {RenderMilliseconds:F1} ms, {RaysPerSecond:F0} rays/s"
+        Message = "Render statistics: {Width}x{Height}, {Triangles} triangles, AccelerationStructure build {AccelerationStructureMilliseconds:F1} ms, render {RenderMilliseconds:F1} ms, {RaysPerSecond:F0} rays/s"
     )]
     private partial void LogRenderStatistics(
         int width,
         int height,
         int triangles,
-        double bvhMilliseconds,
+        double accelerationStructureMilliseconds,
         double renderMilliseconds,
         double raysPerSecond
     );

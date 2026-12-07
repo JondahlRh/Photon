@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
 // Author:        Luca Lengl, Jondahl Rhenius
-// AI Assistance: Claude for Information, Bug and Warning
+// AI Assistance: Claude for Information, Bug, Warning and parallel rendering tests
 // -----------------------------------------------------------------------------
 
 using System.Numerics;
@@ -75,8 +75,8 @@ public sealed class RayTracerTests
             CreateTriangle(-2f, -Vector3.UnitX)
         );
 
-        FrameBuffer bvhBuffer = Render(scene);
-        FrameBuffer bruteForceBuffer = RenderBruteForce(scene);
+        FrameBuffer bvhBuffer = Render(scene, AccelerationStructureFactory.CreateBvh);
+        FrameBuffer bruteForceBuffer = Render(scene, AccelerationStructureFactory.CreateBruteForce);
 
         for (int y = 0; y < Size; y++)
         {
@@ -94,7 +94,12 @@ public sealed class RayTracerTests
         var target = new FrameBuffer(Size + 1, Size);
 
         Assert.Throws<ArgumentException>(() =>
-            new RayTracer().Render(scene, _settings, target, TestContext.Current.CancellationToken)
+            new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
+                scene,
+                _settings,
+                target,
+                TestContext.Current.CancellationToken
+            )
         );
     }
 
@@ -107,7 +112,12 @@ public sealed class RayTracerTests
         cancellation.Cancel();
 
         Assert.Throws<OperationCanceledException>(() =>
-            new RayTracer().Render(scene, _settings, target, cancellation.Token)
+            new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
+                scene,
+                _settings,
+                target,
+                cancellation.Token
+            )
         );
         Assert.Equal(0, target.CompletedRowCount);
     }
@@ -127,7 +137,12 @@ public sealed class RayTracerTests
         var scene = new Scene(model, new Lighting(Vector3.Zero, []), camera);
         var target = new FrameBuffer(imageSize, imageSize);
 
-        new RayTracer().Render(scene, _settings, target, TestContext.Current.CancellationToken);
+        new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
+            scene,
+            _settings,
+            target,
+            TestContext.Current.CancellationToken
+        );
 
         Assert.True(target.IsComplete);
         Assert.True(
@@ -160,7 +175,12 @@ public sealed class RayTracerTests
         var scene = new Scene(new Model([mesh]), new Lighting(new Vector3(0.5f), []), camera);
         var target = new FrameBuffer(Size, Size);
 
-        new RayTracer().Render(scene, _settings, target, TestContext.Current.CancellationToken);
+        new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
+            scene,
+            _settings,
+            target,
+            TestContext.Current.CancellationToken
+        );
 
         // Without light sources only the ambient term Kd * Ia remains.
         AssertColor(new Vector3(0.1f, 0.2f, 0.3f), target.GetPixel(Size / 2, Size / 2));
@@ -169,13 +189,122 @@ public sealed class RayTracerTests
     [Fact]
     public void NullLightingModelThrows()
     {
-        Assert.Throws<ArgumentNullException>(() => new RayTracer(null!));
+        Assert.Throws<ArgumentNullException>(() =>
+            new RayTracer(null!, AccelerationStructureFactory.CreateBvh)
+        );
+    }
+
+    [Fact]
+    public void NullAccelerationStructureFactoryThrows()
+    {
+        Assert.Throws<ArgumentNullException>(() => new RayTracer(new NormalColorLighting(), null!));
+    }
+
+    [Fact]
+    public void AccelerationStructureFactoryReceivesSceneBeingRendered()
+    {
+        Scene scene = CreateScene(CreateTriangle(-10f, Vector3.UnitZ));
+        Scene? receivedScene = null;
+        var renderer = new RayTracer(renderScene =>
+        {
+            receivedScene = renderScene;
+            return AccelerationStructureFactory.CreateBruteForce(renderScene);
+        });
+        var target = new FrameBuffer(Size, Size);
+
+        renderer.Render(scene, _settings, target, TestContext.Current.CancellationToken);
+
+        Assert.Same(scene, receivedScene);
+    }
+
+    [Fact]
+    public void ParallelRenderMatchesSingleThreadPixels()
+    {
+        const int imageSize = 64;
+        Scene scene = CreateLitCubeScene(imageSize);
+        var singleThreadTarget = new FrameBuffer(imageSize, imageSize);
+        var parallelTarget = new FrameBuffer(imageSize, imageSize);
+
+        new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
+            scene,
+            _settings with
+            {
+                MaxDegreeOfParallelism = 1,
+            },
+            singleThreadTarget,
+            TestContext.Current.CancellationToken
+        );
+        new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
+            scene,
+            _settings with
+            {
+                MaxDegreeOfParallelism = -1,
+            },
+            parallelTarget,
+            TestContext.Current.CancellationToken
+        );
+
+        Assert.True(parallelTarget.IsComplete);
+
+        // Every pixel runs through the same code, so the results must be bit-identical.
+        for (int y = 0; y < imageSize; y++)
+        {
+            for (int x = 0; x < imageSize; x++)
+            {
+                Assert.Equal(singleThreadTarget.GetPixel(x, y), parallelTarget.GetPixel(x, y));
+            }
+        }
+    }
+
+    [Fact]
+    public void ErrorInWorkerIsRethrownWithoutAggregateException()
+    {
+        Scene scene = CreateScene(CreateTriangle(-10f, Vector3.UnitZ));
+        var target = new FrameBuffer(Size, Size);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            new RayTracer(new FailingLighting(), AccelerationStructureFactory.CreateBvh).Render(
+                scene,
+                _settings,
+                target,
+                TestContext.Current.CancellationToken
+            )
+        );
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-2)]
+    public void InvalidDegreeOfParallelismThrows(int maxDegreeOfParallelism)
+    {
+        Scene scene = CreateScene(CreateTriangle(-10f, Vector3.UnitZ));
+        var target = new FrameBuffer(Size, Size);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
+                scene,
+                _settings with
+                {
+                    MaxDegreeOfParallelism = maxDegreeOfParallelism,
+                },
+                target,
+                TestContext.Current.CancellationToken
+            )
+        );
     }
 
     private static FrameBuffer Render(Scene scene)
     {
+        return Render(scene, AccelerationStructureFactory.CreateBvh);
+    }
+
+    private static FrameBuffer Render(
+        Scene scene,
+        AccelerationStructureCreator createAccelerationStructure
+    )
+    {
         var target = new FrameBuffer(Size, Size);
-        new RayTracer(new NormalColorLighting()).Render(
+        new RayTracer(new NormalColorLighting(), createAccelerationStructure).Render(
             scene,
             _settings,
             target,
@@ -184,61 +313,24 @@ public sealed class RayTracerTests
         return target;
     }
 
-    /// <summary>
-    /// Renders a scene by testing every primitive for every pixel.
-    /// </summary>
-    /// <param name="scene">The scene to render.</param>
-    /// <returns>The brute-force frame buffer.</returns>
-    private static FrameBuffer RenderBruteForce(Scene scene)
-    {
-        var target = new FrameBuffer(Size, Size);
-
-        for (int y = 0; y < target.Height; y++)
-        {
-            for (int x = 0; x < target.Width; x++)
-            {
-                var ray = scene.Camera.CreatePrimaryRay(x, y);
-                var closestDistance = float.MaxValue;
-                HitInfo? closestHit = null;
-
-                foreach (IPrimitive primitive in scene.Model.Primitives)
-                {
-                    bool intersects = primitive.Intersect(
-                        ray,
-                        FloatComparison.Epsilon,
-                        closestDistance,
-                        out HitInfo hit
-                    );
-
-                    if (!intersects)
-                    {
-                        continue;
-                    }
-
-                    closestDistance = hit.Distance;
-                    closestHit = hit;
-                }
-
-                if (!closestHit.HasValue)
-                {
-                    target.SetPixel(x, y, _settings.BackgroundColor);
-                    continue;
-                }
-
-                var color = (closestHit.Value.ShadingNormal + Vector3.One) * 0.5f;
-                target.SetPixel(x, y, color);
-            }
-
-            target.MarkRowCompleted(y);
-        }
-
-        return target;
-    }
-
     private static Scene CreateScene(params Mesh[] meshes)
     {
         var camera = new Camera(Matrix4x4.Identity, Size, Size, new Vector3(0f, 0f, 10f));
         return new Scene(new Model(meshes), new Lighting(Vector3.Zero, []), camera);
+    }
+
+    private static Scene CreateLitCubeScene(int imageSize)
+    {
+        Model model = ObjMtlImporter
+            .Load(Path.Combine(FindRepositoryRoot(), "examples", "cube.obj"))
+            .Model;
+
+        // Same view as the example cube test, lit from the upper right so shadows appear.
+        Matrix4x4 viewToWorld =
+            Matrix4x4.CreateScale(4f / imageSize) * Matrix4x4.CreateTranslation(0f, 0f, 5f);
+        var camera = new Camera(viewToWorld, imageSize, imageSize, new Vector3(0f, 0f, imageSize));
+        var light = new PointLight(new Vector3(3f, 4f, 6f), Vector3.One);
+        return new Scene(model, new Lighting(new Vector3(0.1f), [light]), camera);
     }
 
     private static Mesh CreateTriangle(float z, Vector3 normal)
@@ -271,6 +363,22 @@ public sealed class RayTracerTests
 
         return directory?.FullName
             ?? throw new DirectoryNotFoundException("Photon.slnx was not found.");
+    }
+
+    /// <summary>
+    /// Fails for every hit, so tests can check how errors of the workers are reported.
+    /// </summary>
+    private sealed class FailingLighting : ILightingModel
+    {
+        public Vector3 Shade(
+            in Ray ray,
+            in HitInfo hit,
+            Lighting lighting,
+            IAccelerationStructure occluders
+        )
+        {
+            throw new InvalidOperationException("Shading failed.");
+        }
     }
 
     /// <summary>

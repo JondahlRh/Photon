@@ -1,0 +1,135 @@
+// -----------------------------------------------------------------------------
+// Author:        Luca Lengl
+// AI Assistance: Claude for Information, Bug and Warning
+// -----------------------------------------------------------------------------
+
+using CommunityToolkit.Mvvm.ComponentModel;
+using Photon.Application.Services;
+using Photon.Core.Imaging;
+using Photon.Core.Rendering;
+using Photon.Core.Scenes;
+
+namespace Photon.Application.ViewModels;
+
+/// <summary>
+/// Provides data for the window of one render. Reads the progress and the finished rows of its
+/// <see cref="RenderJob"/> in a fixed interval while the render runs.
+/// </summary>
+public sealed partial class RenderViewModel : ObservableObject, IDisposable
+{
+    /// <summary>Renders the image.</summary>
+    private readonly IRenderer _renderer;
+
+    /// <summary>The share of finished rows in percent, from 0 to 100.</summary>
+    [ObservableProperty]
+    private double _progressPercent;
+
+    /// <summary>A short description of the current state.</summary>
+    [ObservableProperty]
+    private string _statusText = "Waiting...";
+
+    /// <summary>Whether the render is still running.</summary>
+    [ObservableProperty]
+    private bool _isRunning;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="RenderViewModel"/> class with a new render job.
+    /// </summary>
+    /// <param name="scene">The immutable scene to render.</param>
+    /// <param name="settings">The immutable render settings.</param>
+    /// <param name="renderer">The rendering method.</param>
+    /// <exception cref="ArgumentNullException">Thrown if an argument is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown if the camera width or height is zero or negative.
+    /// </exception>
+    /// <exception cref="OverflowException">Thrown if the image has too many pixels.</exception>
+    public RenderViewModel(Scene scene, RenderSettings settings, IRenderer renderer)
+    {
+        ArgumentNullException.ThrowIfNull(renderer);
+
+        Job = new RenderJob(scene, settings);
+        _renderer = renderer;
+    }
+
+    /// <summary>
+    /// Raised on the thread that called <see cref="RunAsync"/> whenever new rows may be finished.
+    /// </summary>
+    public event EventHandler? FrameUpdated;
+
+    /// <summary>
+    /// Gets the interval in which progress and finished rows are read.
+    /// </summary>
+    public static TimeSpan RefreshInterval { get; } = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>
+    /// Gets the render job shown by this view model.
+    /// </summary>
+    public RenderJob Job { get; }
+
+    /// <summary>
+    /// Gets the buffer that receives the image; only completed rows may be read.
+    /// </summary>
+    public FrameBuffer FrameBuffer => Job.FrameBuffer;
+
+    /// <summary>
+    /// Runs the render job and updates the progress every <see cref="RefreshInterval"/>.
+    /// </summary>
+    /// <returns>The key figures of the finished render.</returns>
+    /// <exception cref="InvalidOperationException">Thrown if the render was already started.</exception>
+    /// <exception cref="OperationCanceledException">Thrown if the render was cancelled.</exception>
+    public async Task<RenderStatistics> RunAsync()
+    {
+        IsRunning = true;
+        StatusText = "Rendering...";
+        Task<RenderStatistics> renderTask = Job.RunAsync(_renderer);
+
+        try
+        {
+            using (var timer = new PeriodicTimer(RefreshInterval))
+            {
+                // Wake up on every tick and once more as soon as the render ends.
+                while (
+                    await Task.WhenAny(renderTask, timer.WaitForNextTickAsync().AsTask())
+                    != renderTask
+                )
+                {
+                    Refresh();
+                }
+            }
+
+            RenderStatistics statistics = await renderTask;
+            StatusText = "Render finished.";
+            return statistics;
+        }
+        catch (OperationCanceledException)
+        {
+            StatusText = "Render cancelled.";
+            throw;
+        }
+        catch
+        {
+            StatusText = "Render failed.";
+            throw;
+        }
+        finally
+        {
+            IsRunning = false;
+            Refresh();
+        }
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        Job.Dispose();
+    }
+
+    /// <summary>
+    /// Reads the progress from the frame buffer and tells the view to show new rows.
+    /// </summary>
+    private void Refresh()
+    {
+        ProgressPercent = FrameBuffer.Progress * 100d;
+        FrameUpdated?.Invoke(this, EventArgs.Empty);
+    }
+}
