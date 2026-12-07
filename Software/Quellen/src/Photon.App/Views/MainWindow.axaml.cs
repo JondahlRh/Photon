@@ -1,11 +1,15 @@
 // -----------------------------------------------------------------------------
 // Author:        XISander, BrackyDayn, MJZgh, Florian
-// AI Assistance: Claude for project skeleton, information and bugs; ChatGpt Codex for help with understanding, merge conflict resolution and free camera input
+// AI Assistance: Claude for help with setup and fixes; ChatGPT Codex for help with merges, camera input, and preview updates.
 // -----------------------------------------------------------------------------
+// Reference (pointer input, dragging, and scrolling): https://docs.avaloniaui.net/docs/input-interaction/pointer
+
 using System;
+using System.Collections.Generic;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -66,7 +70,7 @@ public partial class MainWindow : Window
 
         _preview.UpdateCamera(viewModel.CameraOrientation, (float)viewModel.CameraZoom);
 
-        _preview.UpdateLight(viewModel.PreviewLight);
+        _preview.UpdateLights(viewModel.PreviewLights);
     }
 
     /// <summary>
@@ -91,9 +95,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (e.PropertyName == nameof(MainWindowViewModel.PreviewLight))
+        if (e.PropertyName == nameof(MainWindowViewModel.PreviewLights))
         {
-            _preview.UpdateLight(viewModel.PreviewLight);
+            _preview.UpdateLights(viewModel.PreviewLights);
             return;
         }
 

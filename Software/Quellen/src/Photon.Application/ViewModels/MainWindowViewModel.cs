@@ -1,11 +1,17 @@
 // -----------------------------------------------------------------------------
 // Author:        BrackyDayn, Florian Hipp, MJZgh
-// AI Assistance: ChatGpt for Triangle coordiantes, Summary and Exeptions; Claude for logging documentation; ChatGPT Codex for merge conflict resolution and free camera rotation; inspiration from https://docs.avaloniaui.net/docs/how-to/mvvm-how-to
+// AI Assistance: ChatGPT for help with summaries and exceptions; Claude for help with logging; ChatGPT Codex for help with merges, camera controls, and multiple lights.
 // -----------------------------------------------------------------------------
+// Inspiration (MVVM and commands): https://docs.avaloniaui.net/docs/how-to/mvvm-how-to
+// Reference (camera rotation): https://learn.microsoft.com/en-us/dotnet/api/system.numerics.quaternion.createfromrotationmatrix?view=net-10.0
+// Reference (camera-relative movement): https://learn.microsoft.com/en-us/dotnet/api/system.numerics.vector3.transform?view=net-10.0
+
 using System;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -43,19 +49,33 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// </summary>
     private Model? _loadedModel;
 
-    /// <summary>The point light currently being edited.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasLight))]
-    private LightViewModel? _light;
+    /// <summary>
+    /// Gets the collection of editable point lights in the scene.
+    /// </summary>
+    public ObservableCollection<LightViewModel> Lights { get; } = new();
 
     /// <summary>
-    /// Gets whether a point light has been added.
+    /// The point light currently selected for editing.
     /// </summary>
-    public bool HasLight => Light is not null;
-
-    /// <summary>The latest valid point light for the preview.</summary>
     [ObservableProperty]
-    private PointLight? _previewLight;
+    [NotifyPropertyChangedFor(nameof(HasSelectedLight))]
+    private LightViewModel? _selectedLight;
+
+    /// <summary>
+    /// Gets whether a point light is selected for editing.
+    /// </summary>
+    public bool HasSelectedLight => SelectedLight is not null;
+
+    /// <summary>
+    /// Gets whether the scene contains at least one point light.
+    /// </summary>
+    public bool HasLights => Lights.Count > 0;
+
+    /// <summary>
+    /// The latest valid point-light snapshots used by the preview.
+    /// </summary>
+    [ObservableProperty]
+    private PointLight[] _previewLights = Array.Empty<PointLight>();
 
     /// <summary>The renderer used to generate images.</summary>
     private readonly RayTracer _renderer = new RayTracer();
@@ -255,11 +275,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             (float)CameraZoom
         );
 
-        PointLight? light = PreviewLight;
-        ILightSource[] lights = light is null
-            ? Array.Empty<ILightSource>()
-            : new ILightSource[] { light };
-
+        var lights = Lights.Select(light => light.ToPointLight()).ToArray();
         var lighting = new Lighting(new Vector3(0.15f), lights);
 
         return new Scene(model, lighting, camera);
@@ -364,24 +380,37 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        if (HasLight)
+        if (Lights.Count >= 16)
         {
+            StatusText = "A maximum of 16 point lights is supported.";
             return;
         }
 
-        float radius = MathF.Max(0.01f, _loadedModel.Bounds.Size.Length() * 0.5f);
+        var camera = Camera.FrameBounds(
+            _loadedModel.Bounds,
+            RenderWidth,
+            RenderHeight,
+            CameraOrientation,
+            (float)CameraZoom
+        );
 
-        Vector3 offset = Vector3.Transform(new Vector3(0.6f, 0.6f, 1f) * radius, CameraOrientation);
+        Vector3 position = Vector3.Lerp(camera.Position, _loadedModel.Bounds.Center, 0.5f);
 
-        Vector3 position = _loadedModel.Bounds.Center + offset;
-
-        Light = new LightViewModel
+        var light = new LightViewModel
         {
+            Name = $"Light {Lights.Count + 1}",
             PositionX = position.X,
             PositionY = position.Y,
             PositionZ = position.Z,
             Intensity = 1f,
         };
+
+        light.PropertyChanged += LightPropertyChanged;
+        Lights.Add(light);
+        SelectedLight = light;
+
+        OnPropertyChanged(nameof(HasLights));
+        UpdatePreviewLights();
 
         StatusText = "Point light added.";
     }
@@ -392,29 +421,69 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void RemoveLight()
     {
-        Light = null;
+        if (SelectedLight is not LightViewModel light)
+        {
+            return;
+        }
+        light.PropertyChanged -= LightPropertyChanged;
+        Lights.Remove(light);
+        // Update display names to match the remaining lights' order.
+        for (int i = 0; i < Lights.Count; i++)
+        {
+            Lights[i].Name = $"Light {i + 1}";
+        }
+        SelectedLight = Lights.FirstOrDefault();
+        OnPropertyChanged(nameof(HasLights));
+        UpdatePreviewLights();
         StatusText = "Point light removed.";
     }
 
     /// <summary>
-    /// Updates subscriptions when the edited light changes.
+    /// Moves the selected light relative to the current camera orientation.
     /// </summary>
-    /// <param name="oldValue">The previously edited light.</param>
-    /// <param name="newValue">The newly edited light.</param>
-    partial void OnLightChanged(LightViewModel? oldValue, LightViewModel? newValue)
+    /// <param name="direction">
+    /// The movement direction in camera coordinates.
+    /// Positive X moves right, positive Y moves up, and negative Z moves forward.
+    /// </param>
+    private void MoveSelectedLight(Vector3 direction)
     {
-        if (oldValue is not null)
+        if (SelectedLight is null || _loadedModel is null)
         {
-            oldValue.PropertyChanged -= LightPropertyChanged;
+            return;
         }
+        float step = MathF.Max(0.001f, _loadedModel.Bounds.Size.Length() * 0.025f);
 
-        if (newValue is not null)
-        {
-            newValue.PropertyChanged += LightPropertyChanged;
-        }
+        Vector3 movement =
+            Vector3.Transform(direction, Quaternion.Normalize(CameraOrientation)) * step;
 
-        UpdatePreviewLight();
+        SelectedLight.PositionX += movement.X;
+        SelectedLight.PositionY += movement.Y;
+        SelectedLight.PositionZ += movement.Z;
     }
+
+    /// <summary>Moves the selected light left in the camera view.</summary>
+    [RelayCommand]
+    private void MoveLightLeft() => MoveSelectedLight(-Vector3.UnitX);
+
+    /// <summary>Moves the selected light right in the camera view.</summary>
+    [RelayCommand]
+    private void MoveLightRight() => MoveSelectedLight(Vector3.UnitX);
+
+    /// <summary>Moves the selected light up in the camera view.</summary>
+    [RelayCommand]
+    private void MoveLightUp() => MoveSelectedLight(Vector3.UnitY);
+
+    /// <summary>Moves the selected light down in the camera view.</summary>
+    [RelayCommand]
+    private void MoveLightDown() => MoveSelectedLight(-Vector3.UnitY);
+
+    /// <summary>Moves the selected light forward, away from the camera.</summary>
+    [RelayCommand]
+    private void MoveLightForward() => MoveSelectedLight(-Vector3.UnitZ);
+
+    /// <summary>Moves the selected light backward, toward the camera.</summary>
+    [RelayCommand]
+    private void MoveLightBackward() => MoveSelectedLight(Vector3.UnitZ);
 
     /// <summary>
     /// Refreshes the preview light after an editor value changes.
@@ -423,22 +492,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <param name="e">The changed property.</param>
     private void LightPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        UpdatePreviewLight();
+        UpdatePreviewLights();
     }
 
     /// <summary>
     /// Publishes valid light values or reports invalid input.
     /// </summary>
-    private void UpdatePreviewLight()
+    private void UpdatePreviewLights()
     {
         try
         {
-            PreviewLight = Light?.ToPointLight();
-
-            if (Light is not null)
-            {
-                StatusText = "light updated.";
-            }
+            PreviewLights = Lights.Select(light => light.ToPointLight()).ToArray();
+            StatusText = "Lights updated";
         }
         catch (ArgumentException exception)
         {
