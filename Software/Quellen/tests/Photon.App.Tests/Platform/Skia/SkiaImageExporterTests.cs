@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------
-// Author:        Claude
+// Author:        Claude, XISander
 // AI Assistance: Claude for test fixture implementation
 // -----------------------------------------------------------------------------
 using System.Numerics;

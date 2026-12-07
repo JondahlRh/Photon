@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------
-// Author:        Jondahl Rhenius, Florian Hipp, Luca Lengl
+// Author:        Jondahl Rhenius, Florian Hipp, Luca Lengl, XISander
 // AI Assistance: Autocompletion, Copilot for Information, Claude for Information, Bug, parallel and tile rendering
 // -----------------------------------------------------------------------------
 

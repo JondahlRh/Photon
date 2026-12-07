@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------
-// Author:        BrackyDayn, Luca Lengl, inspiration from https://github.com/AvaloniaUI/Avalonia/blob/main/samples/RenderDemo/Pages/WriteableBitmapPage.cs
+// Author:        BrackyDayn, Luca Lengl, XISander, inspiration from https://github.com/AvaloniaUI/Avalonia/blob/main/samples/RenderDemo/Pages/WriteableBitmapPage.cs
 // AI Assistance: ChatGPT Codex for bitmap conversion and tests; Claude for Information, Bugs, Warnings and tile copying
 // -----------------------------------------------------------------------------
 using System;

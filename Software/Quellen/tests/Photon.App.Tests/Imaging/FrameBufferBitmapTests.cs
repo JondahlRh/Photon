@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------
-// Author:        ChatGPT Codex, Luca Lengl
+// Author:        ChatGPT Codex, Luca Lengl, XISander
 // AI Assistance: ChatGPT Codex for bitmap conversion regression tests; Claude for Information, Bugs, Warnings and tile tests
 // -----------------------------------------------------------------------------
 

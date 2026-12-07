@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------
-// Author:        Jondahl Rhenius, Luca Lengl, Florian Hipp
+// Author:        Jondahl Rhenius, Luca Lengl, Florian Hipp, XISander
 // AI Assistance: Claude for Information, Bug and Warning
 // -----------------------------------------------------------------------------
 
