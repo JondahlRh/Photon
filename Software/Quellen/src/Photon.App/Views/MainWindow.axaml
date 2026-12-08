@@ -55,6 +55,7 @@ Reference (command bindings): https://docs.avaloniaui.net/docs/how-to/mvvm-how-t
       <Border DockPanel.Dock="Bottom" BorderBrush="Gray" BorderThickness="0,1,0,0" Padding="8">
         <Grid ColumnDefinitions="120, *, Auto" ColumnSpacing="12">
           <TextBlock Grid.Column="0" Text="{Binding StatusText}" VerticalAlignment="Center" />
+          <!-- ProgessBar ist jetzt im RenderWindow
           <ProgressBar
             Grid.Column="1"
             Minimum="0"
@@ -62,8 +63,11 @@ Reference (command bindings): https://docs.avaloniaui.net/docs/how-to/mvvm-how-t
             Value="{Binding ProgressPercent}"
             VerticalAlignment="Center"
           />
+        -->
           <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-            <Button Content="Cancel" />
+            <!-- Cancel Button ist jetzt im RenderWindow
+            <Button Content="Cancel"/>
+          -->
             <Button Content="Start Rendering" Command="{Binding StartRenderCommand}" />
           </StackPanel>
         </Grid>

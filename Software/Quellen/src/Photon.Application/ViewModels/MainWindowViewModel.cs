@@ -327,6 +327,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 statistics.RaysPerSecond
             );
         }
+        catch (OperationCanceledException)
+        {
+            ProgressPercent = 0;
+            StatusText = "Render cancelled.";
+            LogSimpleMessage("Render cancelled.");
+        }
         catch (Exception exception)
             when (exception is ArgumentException or InvalidOperationException or OverflowException)
         {

@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------
-// Author:        Luca Lengl, ChatGpt Codex
+// Author:        Luca Lengl, ChatGpt Codex, Florian Hipp
 // AI Assistance: Claude for Information, Bugs and Warnings, Chatgpt Codex for Light tests
 // -----------------------------------------------------------------------------
 
@@ -304,5 +304,22 @@ public sealed class MainWindowViewModelRenderingTests
     private static float Brightness(Vector3 color)
     {
         return color.X + color.Y + color.Z;
+    }
+
+    [Fact]
+    public async Task CancelledRenderShowsStatusAndPublishesNoResult()
+    {
+        using var model = new TestObjFile();
+        var viewModel = new MainWindowViewModel { RenderWidth = 16, RenderHeight = 8 };
+        await viewModel.LoadModelAsync(model.Path);
+        viewModel.RenderStarted += (_, render) => render.Job.Cancel();
+
+        await viewModel.StartRenderCommand.ExecuteAsync(null);
+
+        Assert.Equal("Render cancelled.", viewModel.StatusText);
+        Assert.Null(viewModel.RenderResult);
+        Assert.False(viewModel.HasRenderResult);
+        Assert.False(viewModel.IsResultVisible);
+        Assert.Equal(0d, viewModel.ProgressPercent);
     }
 }
