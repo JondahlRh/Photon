@@ -122,14 +122,21 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Opens a window that shows the render while it runs.
+    /// Opens a window that shows the render. The window has no owner, so the main window can
+    /// come to the front again.
     /// </summary>
     /// <param name="sender">The ViewModel starting the render.</param>
     /// <param name="render">The started render.</param>
     private void ViewModelRenderStarted(object? sender, RenderViewModel render)
     {
-        new RenderWindow(render).Show(this);
+        render.EditSceneRequested += RenderEditSceneRequested;
+        new RenderWindow(render).Show();
     }
+
+    /// <summary>Brings the main window to the front to edit the scene of a render.</summary>
+    /// <param name="sender">The render whose scene is edited.</param>
+    /// <param name="e">Empty event arguments.</param>
+    private void RenderEditSceneRequested(object? sender, EventArgs e) => Activate();
 
     /// <summary>Starts camera dragging with the right mouse button.</summary>
     /// <param name="sender">The preview control.</param>
@@ -288,10 +295,8 @@ public partial class MainWindow : Window
                 throw new NotSupportedException("Please select a file stored on your computer.");
             }
 
-            Model model = await viewModel.LoadModelAsync(path);
+            await viewModel.LoadModelAsync(path);
 
-            // The awaited operation resumes on the UI thread.
-            _preview.Geometry = model;
         }
         catch (Exception exception)
             when (exception
