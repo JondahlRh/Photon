@@ -188,7 +188,7 @@ public sealed class MainWindowViewModelRenderingTests
 
         viewModel.SelectedLight = viewModel.Lights[1];
         viewModel.RemoveLightCommand.Execute(null);
-        await viewModel.StartRenderCommand.ExecuteAsync(null);
+        await TestRenderers.RenderAndEditSceneAsync(viewModel);
         Vector3 removed = Assert.IsType<FrameBuffer>(viewModel.RenderResult).GetPixel(10, 10);
 
         Assert.Equal(1f, Assert.Single(viewModel.Lights).ColorR);
@@ -263,7 +263,7 @@ public sealed class MainWindowViewModelRenderingTests
         using var model = new TestObjFile();
         var viewModel = new MainWindowViewModel { RenderWidth = 16, RenderHeight = 16 };
         await viewModel.LoadModelAsync(model.Path);
-        await viewModel.StartRenderCommand.ExecuteAsync(null);
+        await TestRenderers.RenderAndEditSceneAsync(viewModel);
         var firstResult = viewModel.RenderResult;
         Assert.NotNull(firstResult);
 
