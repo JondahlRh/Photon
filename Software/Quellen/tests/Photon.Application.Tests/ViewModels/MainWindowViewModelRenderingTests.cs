@@ -322,4 +322,18 @@ public sealed class MainWindowViewModelRenderingTests
         //Assert.False(viewModel.IsResultVisible);
         Assert.Equal(0d, viewModel.ProgressPercent);
     }
+
+    /// <summary>Renders and loads the scene back, like "Edit Scene" in the render window.</summary>
+    private static async Task RenderAndEditSceneAsync(MainWindowViewModel viewModel)
+    {
+        RenderViewModel? started = null;
+        void OnStarted(object? sender, RenderViewModel render) => started = render;
+
+        viewModel.RenderStarted += OnStarted;
+        await viewModel.StartRenderCommand.ExecuteAsync(null);
+        viewModel.RenderStarted -= OnStarted;
+
+        Assert.NotNull(started);
+        started.EditSceneCommand.Execute(null);
+    }
 }

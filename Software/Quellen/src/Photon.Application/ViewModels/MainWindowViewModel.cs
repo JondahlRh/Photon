@@ -360,8 +360,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
 
-    /// <summary>Renders the imported model without blocking the UI.</summary>
-    [RelayCommand]
+    /// <summary>
+    /// Starts a render of the current scene and clears the editor for the next scene. Several
+    /// renders can run at the same time.
+    /// </summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task StartRenderAsync()
     {
         if (LoadedModel is null)
@@ -379,19 +382,27 @@ public sealed partial class MainWindowViewModel : ObservableObject
         try
         {
             Scene scene = CreateRenderScene();
-            using var render = new RenderViewModel(scene, RenderSettings.Default, _renderer, _imageExporter);
+            SceneSnapshot snapshot = CreateSceneSnapshot();
+            using var render = new RenderViewModel(
+                scene,
+                RenderSettings.Default,
+                _renderer,
+                _imageExporter
+            );
             render.FrameUpdated += (_, _) => ProgressPercent = render.ProgressPercent;
+            render.EditSceneRequested += (_, _) => RestoreScene(snapshot);
 
             LogRenderStarted(RenderWidth, RenderHeight, SamplesPerPixel, MaxRecursionDepth);
             RenderStarted?.Invoke(this, render);
+
+            ClearScene();
+            StatusText = "Render started. Import the next model.";
 
             RenderStatistics statistics = await render.RunAsync();
 
             RenderResult = render.FrameBuffer;
             ProgressPercent = 100;
-            //HasRenderResult = true;
-            //IsResultVisible = true;
-            StatusText = "Render finished.";
+            StatusText = $"Render of {Path.GetFileName(snapshot.ModelPath)} finished.";
             LogSimpleMessage("Render finished.");
             LogRenderStatistics(
                 statistics.Width,
