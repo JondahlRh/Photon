@@ -142,7 +142,7 @@ public sealed class RayTracer : IRenderer
         for (int y = tile.Y; y < tile.Y + tile.Height; y++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            
+
             for (int x = tile.X; x < tile.X + tile.Width; x++)
             {
                 var ray = scene.Camera.CreatePrimaryRay(x, y);
