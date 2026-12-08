@@ -72,7 +72,7 @@ public sealed class MainWindowViewModelCameraTests
             CameraOrientation = Quaternion.Identity,
         };
         await viewModel.LoadModelAsync(model.Path);
-        await viewModel.StartRenderCommand.ExecuteAsync(null);
+        await TestRenderers.RenderAndEditSceneAsync(viewModel);
         var original = viewModel.RenderResult;
         Assert.NotNull(original);
 
