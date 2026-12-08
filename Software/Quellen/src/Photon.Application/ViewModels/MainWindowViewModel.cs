@@ -207,16 +207,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private double _progressPercent;
 
-/*
-    /// <summary>True wenn die Render-Ansicht angezeigt wird</summary>
-    [ObservableProperty]
-    private bool _isResultVisible;
-*/
-/*
-    /// <summary>True sobald ein Renderergebnis existiert</summary>
-    [ObservableProperty]
-    private bool _hasRenderResult;
-*/
+    /*
+        /// <summary>True wenn die Render-Ansicht angezeigt wird</summary>
+        [ObservableProperty]
+        private bool _isResultVisible;
+    */
+    /*
+        /// <summary>True sobald ein Renderergebnis existiert</summary>
+        [ObservableProperty]
+        private bool _hasRenderResult;
+    */
 
     /// <summary>
     /// Path of the model most recently imported successfully.
@@ -294,8 +294,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <exception cref="InvalidOperationException">Thrown if no model is loaded.</exception>
     public SceneSnapshot CreateSceneSnapshot()
     {
-        Model model =
-            LoadedModel ?? throw new InvalidOperationException("Import a model first.");
+        Model model = LoadedModel ?? throw new InvalidOperationException("Import a model first.");
 
         return new SceneSnapshot(
             model,
@@ -358,7 +357,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ModelPath = string.Empty;
         ResetCamera();
     }
-
 
     /// <summary>
     /// Starts a render of the current scene and clears the editor for the next scene. Several
@@ -447,11 +445,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         CameraOrientation = Quaternion.Normalize(CameraOrientation * change);
     }
 
-/*
-    /// <summary>Switches from the result view back to the scene editor.</summary>
-    [RelayCommand]
-    private void EditScene() => IsResultVisible = false;
-*/
+    /*
+        /// <summary>Switches from the result view back to the scene editor.</summary>
+        [RelayCommand]
+        private void EditScene() => IsResultVisible = false;
+    */
 
     /// <summary>
     /// Restores the initial camera orientation.
@@ -609,11 +607,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
-/*
-    /// <summary>Switches to the last render result.</summary>
-    [RelayCommand]
-    private void ShowResult() => IsResultVisible = true;
-*/
+    /*
+        /// <summary>Switches to the last render result.</summary>
+        [RelayCommand]
+        private void ShowResult() => IsResultVisible = true;
+    */
 
     /// <summary>Logs the start of a render run.</summary>
     /// <param name="width">The image width in pixels.</param>
@@ -646,33 +644,33 @@ public sealed partial class MainWindowViewModel : ObservableObject
         double raysPerSecond
     );
 
-/*
-    /// <summary>
-    /// Saves the last render result as PNG.
-    /// </summary>
-    /// <param name="path">The target file path.</param>
-    /// <returns>A task that finishes when the file is saved.</returns>
-    public async Task SavePngAsync(string path)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
-        if (_imageExporter is null)
+    /*
+        /// <summary>
+        /// Saves the last render result as PNG.
+        /// </summary>
+        /// <param name="path">The target file path.</param>
+        /// <returns>A task that finishes when the file is saved.</returns>
+        public async Task SavePngAsync(string path)
         {
-            throw new InvalidOperationException("No image exporter available.");
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+    
+            if (_imageExporter is null)
+            {
+                throw new InvalidOperationException("No image exporter available.");
+            }
+    
+            if (RenderResult is null)
+            {
+                throw new InvalidOperationException("There is no render result to save.");
+            }
+    
+            StatusText = "Saving PNG...";
+    
+            await _imageExporter.ExportPngAsync(RenderResult, path);
+    
+            StatusText = $"Saved {Path.GetFileName(path)}.";
         }
-
-        if (RenderResult is null)
-        {
-            throw new InvalidOperationException("There is no render result to save.");
-        }
-
-        StatusText = "Saving PNG...";
-
-        await _imageExporter.ExportPngAsync(RenderResult, path);
-
-        StatusText = $"Saved {Path.GetFileName(path)}.";
-    }
-*/
+    */
 
     /// <summary>Prevents the fields and the camera from updating each other in a loop.</summary>
     private bool _isSyncingCamera;

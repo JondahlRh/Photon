@@ -4,11 +4,11 @@
 // -----------------------------------------------------------------------------
 using System;
 using System.IO;
-using Avalonia.Interactivity;
-using Avalonia.Platform.Storage;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
 using Photon.App.Imaging;
 using Photon.Application.ViewModels;
 
@@ -101,7 +101,6 @@ public partial class RenderWindow : Window
         }
     }
 
-
     /// <summary>
     /// Closes the window when the view model asks for it.
     /// </summary>
@@ -116,7 +115,7 @@ public partial class RenderWindow : Window
     /// <param name="e">The button click event arguments.</param>
     private async void SavePngClicked(object? sender, RoutedEventArgs e)
     {
-                if (sender is not Button button || _viewModel is not RenderViewModel viewModel)
+        if (sender is not Button button || _viewModel is not RenderViewModel viewModel)
         {
             return;
         }

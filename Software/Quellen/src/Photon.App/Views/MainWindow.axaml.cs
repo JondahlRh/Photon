@@ -36,10 +36,10 @@ public partial class MainWindow : Window
     /// </summary>
     private readonly ModelPreviewControl _preview;
 
-/*
-    /// <summary>The control displaying the completed render.</summary>
-    private readonly Image _resultImage;
-*/
+    /*
+        /// <summary>The control displaying the completed render.</summary>
+        private readonly Image _resultImage;
+    */
 
     /// <summary>The previous pointer position during camera dragging.</summary>
     private Point? _lastCameraPointerPosition;
@@ -65,11 +65,11 @@ public partial class MainWindow : Window
             this.FindControl<ModelPreviewControl>("Preview")
             ?? throw new InvalidOperationException("The model preview control was not found.");
 
-/*
-        _resultImage =
-            this.FindControl<Image>("RenderResultImage")
-            ?? throw new InvalidOperationException("The render result image was not found.");
-*/
+        /*
+                _resultImage =
+                    this.FindControl<Image>("RenderResultImage")
+                    ?? throw new InvalidOperationException("The render result image was not found.");
+        */
 
         viewModel.PropertyChanged += ViewModelPropertyChanged;
         viewModel.RenderStarted += ViewModelRenderStarted;
@@ -107,18 +107,18 @@ public partial class MainWindow : Window
             return;
         }
 
-/*
-        if (e.PropertyName != nameof(MainWindowViewModel.RenderResult))
-        {
-            return;
-        }
-
-        var buffer = viewModel.RenderResult;
-        var bitmap = buffer is null ? null : FrameBufferBitmap.Create(buffer);       
-        var previous = _resultImage.Source as WriteableBitmap;
-        _resultImage.Source = bitmap;
-        previous?.Dispose();
-*/
+        /*
+                if (e.PropertyName != nameof(MainWindowViewModel.RenderResult))
+                {
+                    return;
+                }
+        
+                var buffer = viewModel.RenderResult;
+                var bitmap = buffer is null ? null : FrameBufferBitmap.Create(buffer);
+                var previous = _resultImage.Source as WriteableBitmap;
+                _resultImage.Source = bitmap;
+                previous?.Dispose();
+        */
     }
 
     /// <summary>
@@ -217,11 +217,11 @@ public partial class MainWindow : Window
             viewModel.RenderStarted -= ViewModelRenderStarted;
         }
 
-/*
-        var bitmap = _resultImage.Source as WriteableBitmap;
-        _resultImage.Source = null;
-        bitmap?.Dispose();
-*/
+        /*
+                var bitmap = _resultImage.Source as WriteableBitmap;
+                _resultImage.Source = null;
+                bitmap?.Dispose();
+        */
 
         base.OnClosed(e);
     }
@@ -296,7 +296,6 @@ public partial class MainWindow : Window
             }
 
             await viewModel.LoadModelAsync(path);
-
         }
         catch (Exception exception)
             when (exception
@@ -315,80 +314,79 @@ public partial class MainWindow : Window
         }
     }
 
-/*
-    /// <summary>
-    /// Opens a save dialog and saves the render result as PNG
-    /// </summary>
-    /// <param name="sender">The save button.</param>
-    /// <param name="e">The button click event arguments.</param>
-    private async void SavePngClicked(object? sender, RoutedEventArgs e)
-    {
-        if (sender is not Button button || DataContext is not MainWindowViewModel viewModel)
+    /*
+        /// <summary>
+        /// Opens a save dialog and saves the render result as PNG
+        /// </summary>
+        /// <param name="sender">The save button.</param>
+        /// <param name="e">The button click event arguments.</param>
+        private async void SavePngClicked(object? sender, RoutedEventArgs e)
         {
-            return;
-        }
-
-        button.IsEnabled = false;
-
-        try
-        {
-            if (!StorageProvider.CanSave)
+            if (sender is not Button button || DataContext is not MainWindowViewModel viewModel)
             {
-                throw new NotSupportedException("Saving files is unavailable on this platform.");
+                return;
             }
-
-            FilePickerSaveOptions options = new FilePickerSaveOptions
+    
+            button.IsEnabled = false;
+    
+            try
             {
-                Title = "Save render result as PNG",
-                SuggestedFileName = "render.png",
-                DefaultExtension = "png",
-                FileTypeChoices = new FilePickerFileType[]
+                if (!StorageProvider.CanSave)
                 {
-                    new FilePickerFileType("PNG image") { Patterns = new string[] { "*.png" } },
-                },
-            };
-
-            IStorageFile? file = await StorageProvider.SaveFilePickerAsync(options);
-
-            if (file is null)
-            {
-                return; // user cancelled
-            }
-
-            using (file)
-            {
-                string? path = file.TryGetLocalPath();
-
-                if (path is null)
-                {
-                    throw new NotSupportedException("Please select a location on your computer.");
+                    throw new NotSupportedException("Saving files is unavailable on this platform.");
                 }
-
-                if (!path.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+    
+                FilePickerSaveOptions options = new FilePickerSaveOptions
                 {
-                    path += ".png";
+                    Title = "Save render result as PNG",
+                    SuggestedFileName = "render.png",
+                    DefaultExtension = "png",
+                    FileTypeChoices = new FilePickerFileType[]
+                    {
+                        new FilePickerFileType("PNG image") { Patterns = new string[] { "*.png" } },
+                    },
+                };
+    
+                IStorageFile? file = await StorageProvider.SaveFilePickerAsync(options);
+    
+                if (file is null)
+                {
+                    return; // user cancelled
                 }
-
-                await viewModel.SavePngAsync(path);
+    
+                using (file)
+                {
+                    string? path = file.TryGetLocalPath();
+    
+                    if (path is null)
+                    {
+                        throw new NotSupportedException("Please select a location on your computer.");
+                    }
+    
+                    if (!path.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                    {
+                        path += ".png";
+                    }
+    
+                    await viewModel.SavePngAsync(path);
+                }
+            }
+            catch (Exception exception)
+                when (exception
+                        is IOException
+                            or UnauthorizedAccessException
+                            or NotSupportedException
+                            or InvalidOperationException
+                            or ArgumentException
+                )
+            {
+                viewModel.StatusText = $"Save failed: {exception.Message}";
+            }
+            finally
+            {
+                button.IsEnabled = true;
             }
         }
-        catch (Exception exception)
-            when (exception
-                    is IOException
-                        or UnauthorizedAccessException
-                        or NotSupportedException
-                        or InvalidOperationException
-                        or ArgumentException
-            )
-        {
-            viewModel.StatusText = $"Save failed: {exception.Message}";
-        }
-        finally
-        {
-            button.IsEnabled = true;
-        }
-    }
-
-*/
-
+    
+    */
 }

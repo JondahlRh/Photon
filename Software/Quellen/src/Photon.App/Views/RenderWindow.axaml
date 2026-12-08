@@ -17,9 +17,6 @@
       </StackPanel>
     </Border>
 
-
-
-    
     <Border DockPanel.Dock="Bottom" BorderBrush="Gray" BorderThickness="0,1,0,0" Padding="8">
       <Grid ColumnDefinitions="140, *, Auto" ColumnSpacing="12">
         <TextBlock Grid.Column="0" Text="{Binding StatusText}" VerticalAlignment="Center" />

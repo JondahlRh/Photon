@@ -4,10 +4,10 @@
 // -----------------------------------------------------------------------------
 
 using System.Numerics;
+using Photon.Application.ViewModels;
 using Photon.Core.Imaging;
 using Photon.Core.Rendering;
 using Photon.Core.Scenes;
-using Photon.Application.ViewModels;
 
 namespace Photon.Application.Tests.Support;
 

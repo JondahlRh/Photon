@@ -53,7 +53,12 @@ public sealed partial class RenderViewModel : ObservableObject, IDisposable
     /// Thrown if the camera width or height is zero or negative.
     /// </exception>
     /// <exception cref="OverflowException">Thrown if the image has too many pixels.</exception>
-    public RenderViewModel(Scene scene, RenderSettings settings, IRenderer renderer, IImageExporter? imageExporter = null)
+    public RenderViewModel(
+        Scene scene,
+        RenderSettings settings,
+        IRenderer renderer,
+        IImageExporter? imageExporter = null
+    )
     {
         ArgumentNullException.ThrowIfNull(renderer);
 
@@ -204,5 +209,4 @@ public sealed partial class RenderViewModel : ObservableObject, IDisposable
 
         CloseRequested?.Invoke(this, EventArgs.Empty);
     }
-
 }

@@ -3,10 +3,10 @@
 // AI Assistance: Claude for project skeleton
 // -----------------------------------------------------------------------------
 
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Photon.App.Views;
-using Avalonia.Controls;
 
 namespace Photon.App;
 
