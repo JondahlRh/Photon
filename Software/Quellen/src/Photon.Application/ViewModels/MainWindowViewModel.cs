@@ -43,9 +43,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public MainWindowViewModel()
         : this(null) { }
 
-    /// <summary>
-    /// The model most recently imported successfully.
-    /// </summary>
+    /// <summary>The model most recently imported, or <c>null</c> if the editor is empty.</summary>
+    [ObservableProperty]
     private Model? _loadedModel;
 
     /// <summary>
@@ -239,7 +238,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             ImportResult result = await Task.Run(() => ObjMtlImporter.Load(path));
             Model model = result.Model;
 
-            _loadedModel = model;
+            LoadedModel = model;
             UpdateCameraFields();
 
             ModelPath = path;
@@ -269,7 +268,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private Scene CreateRenderScene()
     {
         Model model =
-            _loadedModel ?? throw new InvalidOperationException("Import model before rendering");
+            LoadedModel ?? throw new InvalidOperationException("Import model before rendering");
 
         var camera = Camera.FrameBounds(
             model.Bounds,
@@ -285,11 +284,84 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return new Scene(model, lighting, camera);
     }
 
+    /// <summary>
+    /// Captures the current editor state with copies of all lights.
+    /// </summary>
+    /// <returns>The captured scene.</returns>
+    /// <exception cref="InvalidOperationException">Thrown if no model is loaded.</exception>
+    public SceneSnapshot CreateSceneSnapshot()
+    {
+        Model model =
+            LoadedModel ?? throw new InvalidOperationException("Import a model first.");
+
+        return new SceneSnapshot(
+            model,
+            ModelPath,
+            CameraOrientation,
+            CameraZoom,
+            RenderWidth,
+            RenderHeight,
+            Lights.Select(light => light.Clone()).ToArray()
+        );
+    }
+
+    /// <summary>
+    /// Loads a captured scene back into the editor. The lights are copied again, so the
+    /// snapshot can be restored several times.
+    /// </summary>
+    /// <param name="snapshot">The scene to edit again.</param>
+    public void RestoreScene(SceneSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
+        ClearScene();
+
+        RenderWidth = snapshot.RenderWidth;
+        RenderHeight = snapshot.RenderHeight;
+        LoadedModel = snapshot.Model;
+        ModelPath = snapshot.ModelPath;
+        CameraZoom = snapshot.CameraZoom;
+        CameraOrientation = snapshot.CameraOrientation;
+
+        foreach (LightViewModel saved in snapshot.Lights)
+        {
+            LightViewModel light = saved.Clone();
+            light.PropertyChanged += LightPropertyChanged;
+            Lights.Add(light);
+        }
+
+        SelectedLight = Lights.FirstOrDefault();
+        OnPropertyChanged(nameof(HasLights));
+        UpdatePreviewLights();
+        UpdateCameraFields();
+        StatusText = $"Editing {Path.GetFileName(snapshot.ModelPath)}.";
+    }
+
+    /// <summary>
+    /// Removes the model and all lights, so a new scene can be built.
+    /// </summary>
+    private void ClearScene()
+    {
+        foreach (LightViewModel light in Lights)
+        {
+            light.PropertyChanged -= LightPropertyChanged;
+        }
+
+        Lights.Clear();
+        SelectedLight = null;
+        OnPropertyChanged(nameof(HasLights));
+        PreviewLights = Array.Empty<PointLight>();
+        LoadedModel = null;
+        ModelPath = string.Empty;
+        ResetCamera();
+    }
+
+
     /// <summary>Renders the imported model without blocking the UI.</summary>
     [RelayCommand]
     private async Task StartRenderAsync()
     {
-        if (_loadedModel is null)
+        if (LoadedModel is null)
         {
             StatusText = "Import a model before rendering.";
             return;
@@ -384,7 +456,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void AddLight()
     {
-        if (_loadedModel is null)
+        if (LoadedModel is null)
         {
             StatusText = "Import a model before adding a light.";
             return;
@@ -397,14 +469,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         var camera = Camera.FrameBounds(
-            _loadedModel.Bounds,
+            LoadedModel.Bounds,
             RenderWidth,
             RenderHeight,
             CameraOrientation,
             (float)CameraZoom
         );
 
-        Vector3 position = Vector3.Lerp(camera.Position, _loadedModel.Bounds.Center, 0.5f);
+        Vector3 position = Vector3.Lerp(camera.Position, LoadedModel.Bounds.Center, 0.5f);
 
         var light = new LightViewModel
         {
@@ -457,11 +529,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// </param>
     private void MoveSelectedLight(Vector3 direction)
     {
-        if (SelectedLight is null || _loadedModel is null)
+        if (SelectedLight is null || LoadedModel is null)
         {
             return;
         }
-        float step = MathF.Max(0.001f, _loadedModel.Bounds.Size.Length() * 0.025f);
+        float step = MathF.Max(0.001f, LoadedModel.Bounds.Size.Length() * 0.025f);
 
         Vector3 movement =
             Vector3.Transform(direction, Quaternion.Normalize(CameraOrientation)) * step;
@@ -646,19 +718,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Writes the current camera position, target and up vector into the input fields.</summary>
     private void UpdateCameraFields()
     {
-        if (_loadedModel is null || RenderWidth <= 0 || RenderHeight <= 0)
+        if (LoadedModel is null || RenderWidth <= 0 || RenderHeight <= 0)
         {
             return;
         }
 
         Camera camera = Camera.FrameBounds(
-            _loadedModel.Bounds,
+            LoadedModel.Bounds,
             RenderWidth,
             RenderHeight,
             CameraOrientation,
             (float)CameraZoom
         );
-        Vector3 target = _loadedModel.Bounds.Center;
+        Vector3 target = LoadedModel.Bounds.Center;
 
         _isSyncingCamera = true;
         try
