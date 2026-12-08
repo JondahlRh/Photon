@@ -1,9 +1,10 @@
 // -----------------------------------------------------------------------------
-// Author:        Luca Lengl, XISander
+// Author:        Luca Lengl, XISander, Florian Hipp
 // AI Assistance: Claude for Information, Bug and Warning
 // -----------------------------------------------------------------------------
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Photon.Application.Services;
 using Photon.Core.Imaging;
 using Photon.Core.Rendering;
@@ -30,6 +31,7 @@ public sealed partial class RenderViewModel : ObservableObject, IDisposable
 
     /// <summary>Whether the render is still running.</summary>
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
     private bool _isRunning;
 
     /// <summary>
@@ -131,5 +133,16 @@ public sealed partial class RenderViewModel : ObservableObject, IDisposable
     {
         ProgressPercent = FrameBuffer.Progress * 100d;
         FrameUpdated?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Requests the cancellation of the running render. The job then gets the status
+    /// <see cref="RenderJobStatus.Cancelled"/>.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(IsRunning))]
+    private void Cancel()
+    {
+        StatusText = "Cancelling...";
+        Job.Cancel();
     }
 }

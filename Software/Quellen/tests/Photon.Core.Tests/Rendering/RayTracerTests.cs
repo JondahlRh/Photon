@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------
-// Author:        Luca Lengl, Jondahl Rhenius, XISander
+// Author:        Luca Lengl, Jondahl Rhenius, XISander, Florian Hipp
 // AI Assistance: Claude for Information, Bug, Warning, parallel and tile rendering tests
 // -----------------------------------------------------------------------------
 

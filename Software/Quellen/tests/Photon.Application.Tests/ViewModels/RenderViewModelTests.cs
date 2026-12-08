@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------
-// Author:        Luca Lengl, XISander
+// Author:        Luca Lengl, XISander, Florian Hipp
 // AI Assistance: Claude for Information, Bug, Warning
 // -----------------------------------------------------------------------------
 
@@ -103,5 +103,46 @@ public sealed class RenderViewModelTests
         Assert.Throws<ArgumentNullException>(() =>
             new RenderViewModel(TestRenderers.CreateScene(8, 6), RenderSettings.Default, null!)
         );
+    }
+
+    [Fact]
+    public async Task CancelCommandStopsRunningRender()
+    {
+        using var renderer = new HalfwayPausingRenderer();
+        const int size = 2 * FrameBuffer.DefaultTileSize;
+        using var viewModel = new RenderViewModel(
+            TestRenderers.CreateScene(size, size),
+            RenderSettings.Default,
+            renderer
+        );
+        bool? couldCancelWhileRunning = null;
+        viewModel.FrameUpdated += (_, _) =>
+        {
+            if (couldCancelWhileRunning is null && viewModel.FrameBuffer.CompletedTileCount == 2)
+            {
+                couldCancelWhileRunning = viewModel.CancelCommand.CanExecute(null);
+                viewModel.CancelCommand.Execute(null);
+            }
+        };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(viewModel.RunAsync);
+
+        Assert.True(couldCancelWhileRunning);
+        Assert.Equal(RenderJobStatus.Cancelled, viewModel.Job.Status);
+        Assert.Equal("Render cancelled.", viewModel.StatusText);
+        Assert.False(viewModel.IsRunning);
+        Assert.False(viewModel.CancelCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void CancelIsNotPossibleBeforeRenderStarts()
+    {
+        using var viewModel = new RenderViewModel(
+            TestRenderers.CreateScene(8, 6),
+            RenderSettings.Default,
+            new FillingRenderer()
+        );
+
+        Assert.False(viewModel.CancelCommand.CanExecute(null));
     }
 }
