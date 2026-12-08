@@ -20,7 +20,7 @@ public sealed class MainWindowViewModelTests
 
         await viewModel.StartRenderCommand.ExecuteAsync(null);
 
-        Assert.Equal("Render finished.", viewModel.StatusText);
+        Assert.Equal($"Render of {Path.GetFileName(model.Path)} finished.", viewModel.StatusText);
         Assert.NotNull(viewModel.RenderResult);
         Assert.True(viewModel.RenderResult.IsComplete);
         //Assert.True(viewModel.HasRenderResult);

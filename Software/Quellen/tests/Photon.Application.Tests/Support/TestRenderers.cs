@@ -7,6 +7,7 @@ using System.Numerics;
 using Photon.Core.Imaging;
 using Photon.Core.Rendering;
 using Photon.Core.Scenes;
+using Photon.Application.ViewModels;
 
 namespace Photon.Application.Tests.Support;
 
@@ -37,6 +38,20 @@ internal static class TestRenderers
             TimeSpan.Zero,
             (long)target.Width * target.Height
         );
+    }
+
+    /// <summary>Renders and loads the scene back, like "Edit Scene" in the render window.</summary>
+    public static async Task RenderAndEditSceneAsync(MainWindowViewModel viewModel)
+    {
+        RenderViewModel? started = null;
+        void OnStarted(object? sender, RenderViewModel render) => started = render;
+
+        viewModel.RenderStarted += OnStarted;
+        await viewModel.StartRenderCommand.ExecuteAsync(null);
+        viewModel.RenderStarted -= OnStarted;
+
+        Assert.NotNull(started);
+        started.EditSceneCommand.Execute(null);
     }
 }
 

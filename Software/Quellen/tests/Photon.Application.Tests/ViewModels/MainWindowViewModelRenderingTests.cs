@@ -54,7 +54,7 @@ public sealed class MainWindowViewModelRenderingTests
         //Assert.True(viewModel.HasRenderResult);
         //Assert.True(viewModel.IsResultVisible);
         Assert.Equal(100d, viewModel.ProgressPercent);
-        Assert.Equal("Render finished.", viewModel.StatusText);
+        Assert.Equal($"Render of {Path.GetFileName(model.Path)} finished.", viewModel.StatusText);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public sealed class MainWindowViewModelRenderingTests
         // Look straight down; image right is +x.
         viewModel.CameraOrientation = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -MathF.PI / 2f);
 
-        await viewModel.StartRenderCommand.ExecuteAsync(null);
+        await TestRenderers.RenderAndEditSceneAsync(viewModel);
         FrameBuffer unlit = Assert.IsType<FrameBuffer>(viewModel.RenderResult);
 
         viewModel.AddLightCommand.Execute(null);
@@ -146,7 +146,7 @@ public sealed class MainWindowViewModelRenderingTests
             CameraOrientation = Quaternion.Identity,
         };
         await viewModel.LoadModelAsync(model.Path);
-        await viewModel.StartRenderCommand.ExecuteAsync(null);
+        await TestRenderers.RenderAndEditSceneAsync(viewModel);
         Vector3 ambient = Assert.IsType<FrameBuffer>(viewModel.RenderResult).GetPixel(10, 10);
 
         viewModel.AddLightCommand.Execute(null);
@@ -158,7 +158,7 @@ public sealed class MainWindowViewModelRenderingTests
         red.ColorG = 0f;
         red.ColorB = 0f;
         red.Intensity = 2f;
-        await viewModel.StartRenderCommand.ExecuteAsync(null);
+        await TestRenderers.RenderAndEditSceneAsync(viewModel);
         Vector3 redOnly = Assert.IsType<FrameBuffer>(viewModel.RenderResult).GetPixel(10, 10);
 
         viewModel.AddLightCommand.Execute(null);
@@ -170,7 +170,7 @@ public sealed class MainWindowViewModelRenderingTests
         green.ColorG = 1f;
         green.ColorB = 0f;
         green.Intensity = 2f;
-        await viewModel.StartRenderCommand.ExecuteAsync(null);
+        await TestRenderers.RenderAndEditSceneAsync(viewModel);
         Vector3 combined = Assert.IsType<FrameBuffer>(viewModel.RenderResult).GetPixel(10, 10);
 
         Assert.True(combined.X > ambient.X + 0.05f);
@@ -179,18 +179,19 @@ public sealed class MainWindowViewModelRenderingTests
         Assert.True(MathF.Abs(combined.Z - ambient.Z) < 1e-5f);
 
         // Red is unselected, but changing it must still affect the next render.
-        red.Intensity = 0f;
-        await viewModel.StartRenderCommand.ExecuteAsync(null);
+        viewModel.Lights[0].Intensity = 0f;
+        await TestRenderers.RenderAndEditSceneAsync(viewModel);
         Vector3 greenOnly = Assert.IsType<FrameBuffer>(viewModel.RenderResult).GetPixel(10, 10);
 
         Assert.True(MathF.Abs(greenOnly.X - ambient.X) < 1e-5f);
         Assert.True(MathF.Abs(greenOnly.Y - combined.Y) < 1e-5f);
 
+        viewModel.SelectedLight = viewModel.Lights[1];
         viewModel.RemoveLightCommand.Execute(null);
         await viewModel.StartRenderCommand.ExecuteAsync(null);
         Vector3 removed = Assert.IsType<FrameBuffer>(viewModel.RenderResult).GetPixel(10, 10);
 
-        Assert.Same(red, Assert.Single(viewModel.Lights));
+        Assert.Equal(1f, Assert.Single(viewModel.Lights).ColorR);
         Assert.True(Vector3.Distance(ambient, removed) < 1e-5f);
     }
 
@@ -321,19 +322,5 @@ public sealed class MainWindowViewModelRenderingTests
         //Assert.False(viewModel.HasRenderResult);
         //Assert.False(viewModel.IsResultVisible);
         Assert.Equal(0d, viewModel.ProgressPercent);
-    }
-
-    /// <summary>Renders and loads the scene back, like "Edit Scene" in the render window.</summary>
-    private static async Task RenderAndEditSceneAsync(MainWindowViewModel viewModel)
-    {
-        RenderViewModel? started = null;
-        void OnStarted(object? sender, RenderViewModel render) => started = render;
-
-        viewModel.RenderStarted += OnStarted;
-        await viewModel.StartRenderCommand.ExecuteAsync(null);
-        viewModel.RenderStarted -= OnStarted;
-
-        Assert.NotNull(started);
-        started.EditSceneCommand.Execute(null);
     }
 }
