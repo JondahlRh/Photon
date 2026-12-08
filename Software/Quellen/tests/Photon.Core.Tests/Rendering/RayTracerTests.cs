@@ -306,6 +306,27 @@ public sealed class RayTracerTests
     }
 
     [Fact]
+    public void CancellationIsCheckedBeforeEachRow()
+    {
+        Scene scene = CreateScene(CreateTriangle(-10f, Vector3.UnitZ));
+        var target = new FrameBuffer(Size, Size);
+        using var cancellation = new CancellationTokenSource();
+        var lighting = new CancellingLighting(cancellation);
+        
+        Assert.Throws<OperationCanceledException>(() =>
+            new RayTracer(lighting, AccelerationStructureFactory.CreateBvh).Render(
+                scene,
+                _settings with { MaxDegreeOfParallelism = 1 },
+                target,
+                cancellation.Token
+            )
+        );
+
+        Assert.InRange(lighting.CallCount, 1, Size);
+        Assert.Equal(0, target.CompletedTileCount);
+    }
+
+    [Fact]
     public void ErrorInWorkerIsRethrownWithoutAggregateException()
     {
         Scene scene = CreateScene(CreateTriangle(-10f, Vector3.UnitZ));
@@ -445,5 +466,18 @@ public sealed class RayTracerTests
             // Remap the normalized normal from [-1, 1] to RGB values in [0, 1].
             return (hit.ShadingNormal + Vector3.One) * 0.5f;
         }
+    }
+
+    private sealed class CancellingLighting : ILightingModel
+    {
+        private readonly CancellationTokenSource _cancellation;
+        public CancellingLighting(CancellationTokenSource cancellation) => _cancellation = cancellation;
+        public int CallCount { get; private set; }
+        public Vector3 Shade(in Ray ray, in HitInfo hit, Lighting lighting, IAccelerationStructure occluders)
+        {
+            CallCount++;
+            _cancellation.Cancel();
+            return Vector3.Zero;
+            }
     }
 }

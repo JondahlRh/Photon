@@ -90,7 +90,7 @@ public sealed class RayTracer : IRenderer
                 0,
                 target.TileCount,
                 parallelOptions,
-                index => RenderTile(index, scene, settings, accelerationStructure, target)
+                index => RenderTile(index, scene, settings, accelerationStructure, target, cancellationToken)
             );
         }
         catch (AggregateException exception)
@@ -119,18 +119,22 @@ public sealed class RayTracer : IRenderer
     /// <param name="settings">The render settings.</param>
     /// <param name="accelerationStructure">Finds the nearest hit of a ray.</param>
     /// <param name="target">The buffer that receives the tile.</param>
+    /// <param name="cancellationToken">Checked before each row.</param>
     private void RenderTile(
         int index,
         Scene scene,
         RenderSettings settings,
         IAccelerationStructure accelerationStructure,
-        FrameBuffer target
+        FrameBuffer target,
+        CancellationToken cancellationToken
     )
     {
         Tile tile = target.GetTile(index);
 
         for (int y = tile.Y; y < tile.Y + tile.Height; y++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            
             for (int x = tile.X; x < tile.X + tile.Width; x++)
             {
                 var ray = scene.Camera.CreatePrimaryRay(x, y);
