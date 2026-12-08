@@ -312,11 +312,14 @@ public sealed class RayTracerTests
         var target = new FrameBuffer(Size, Size);
         using var cancellation = new CancellationTokenSource();
         var lighting = new CancellingLighting(cancellation);
-        
+
         Assert.Throws<OperationCanceledException>(() =>
             new RayTracer(lighting, AccelerationStructureFactory.CreateBvh).Render(
                 scene,
-                _settings with { MaxDegreeOfParallelism = 1 },
+                _settings with
+                {
+                    MaxDegreeOfParallelism = 1,
+                },
                 target,
                 cancellation.Token
             )
@@ -471,13 +474,22 @@ public sealed class RayTracerTests
     private sealed class CancellingLighting : ILightingModel
     {
         private readonly CancellationTokenSource _cancellation;
-        public CancellingLighting(CancellationTokenSource cancellation) => _cancellation = cancellation;
+
+        public CancellingLighting(CancellationTokenSource cancellation) =>
+            _cancellation = cancellation;
+
         public int CallCount { get; private set; }
-        public Vector3 Shade(in Ray ray, in HitInfo hit, Lighting lighting, IAccelerationStructure occluders)
+
+        public Vector3 Shade(
+            in Ray ray,
+            in HitInfo hit,
+            Lighting lighting,
+            IAccelerationStructure occluders
+        )
         {
             CallCount++;
             _cancellation.Cancel();
             return Vector3.Zero;
-            }
+        }
     }
 }

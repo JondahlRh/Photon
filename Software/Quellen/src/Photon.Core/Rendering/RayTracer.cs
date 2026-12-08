@@ -90,7 +90,15 @@ public sealed class RayTracer : IRenderer
                 0,
                 target.TileCount,
                 parallelOptions,
-                index => RenderTile(index, scene, settings, accelerationStructure, target, cancellationToken)
+                index =>
+                    RenderTile(
+                        index,
+                        scene,
+                        settings,
+                        accelerationStructure,
+                        target,
+                        cancellationToken
+                    )
             );
         }
         catch (AggregateException exception)
@@ -134,7 +142,6 @@ public sealed class RayTracer : IRenderer
         for (int y = tile.Y; y < tile.Y + tile.Height; y++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            Thread.Sleep(5);
             
             for (int x = tile.X; x < tile.X + tile.Width; x++)
             {
