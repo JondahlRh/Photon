@@ -107,6 +107,11 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (e.PropertyName == nameof(MainWindowViewModel.LoadedModel))
+        {
+            _preview.Geometry = viewModel.LoadedModel ?? new Model(Array.Empty<Mesh>());
+        }
+
         /*
                 if (e.PropertyName != nameof(MainWindowViewModel.RenderResult))
                 {

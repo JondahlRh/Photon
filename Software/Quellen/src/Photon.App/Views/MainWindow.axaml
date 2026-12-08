@@ -35,6 +35,7 @@ Reference (command bindings): https://docs.avaloniaui.net/docs/how-to/mvvm-how-t
         <StackPanel Orientation="Horizontal" Spacing="8">
           <Button Content="Import OBJ" Click="ImportModelClicked" />
           <Button Content="Import Scene" />
+          <Button Content="Export Scene" />
           <!--
           <Button
             Content="Show Result"
@@ -291,20 +292,6 @@ Reference (command bindings): https://docs.avaloniaui.net/docs/how-to/mvvm-how-t
             PointerCaptureLost="PreviewPointerCaptureLost"
             PointerWheelChanged="PreviewPointerWheelChanged"
           />
-        </Border>
-      </Grid>
-    </DockPanel>
-
-    <DockPanel>
-      <Border DockPanel.Dock="Top" BorderBrush="Gray" BorderThickness="0,0,0,1" Padding="8">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button Content="Export Scene" />
-        </StackPanel>
-      </Border>
-
-      <Grid Margin="12">
-        <Border Background="White" BorderBrush="Gray" BorderThickness="1">
-          <Image x:Name="RenderResultImage" Stretch="Uniform" />
         </Border>
       </Grid>
     </DockPanel>
