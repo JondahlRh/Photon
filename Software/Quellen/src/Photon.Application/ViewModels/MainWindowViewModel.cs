@@ -207,13 +207,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private double _progressPercent;
 
+/*
     /// <summary>True wenn die Render-Ansicht angezeigt wird</summary>
     [ObservableProperty]
     private bool _isResultVisible;
-
+*/
+/*
     /// <summary>True sobald ein Renderergebnis existiert</summary>
     [ObservableProperty]
     private bool _hasRenderResult;
+*/
 
     /// <summary>
     /// Path of the model most recently imported successfully.
@@ -367,8 +370,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        HasRenderResult = false;
-        IsResultVisible = false;
+        //HasRenderResult = false;
+        //IsResultVisible = false;
         ProgressPercent = 0;
         StatusText = "Rendering...";
         LogSimpleMessage("Rendering...");
@@ -376,7 +379,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         try
         {
             Scene scene = CreateRenderScene();
-            using var render = new RenderViewModel(scene, RenderSettings.Default, _renderer);
+            using var render = new RenderViewModel(scene, RenderSettings.Default, _renderer, _imageExporter);
             render.FrameUpdated += (_, _) => ProgressPercent = render.ProgressPercent;
 
             LogRenderStarted(RenderWidth, RenderHeight, SamplesPerPixel, MaxRecursionDepth);
@@ -386,8 +389,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
             RenderResult = render.FrameBuffer;
             ProgressPercent = 100;
-            HasRenderResult = true;
-            IsResultVisible = true;
+            //HasRenderResult = true;
+            //IsResultVisible = true;
             StatusText = "Render finished.";
             LogSimpleMessage("Render finished.");
             LogRenderStatistics(
@@ -433,9 +436,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         CameraOrientation = Quaternion.Normalize(CameraOrientation * change);
     }
 
+/*
     /// <summary>Switches from the result view back to the scene editor.</summary>
     [RelayCommand]
     private void EditScene() => IsResultVisible = false;
+*/
 
     /// <summary>
     /// Restores the initial camera orientation.
@@ -593,9 +598,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
+/*
     /// <summary>Switches to the last render result.</summary>
     [RelayCommand]
     private void ShowResult() => IsResultVisible = true;
+*/
 
     /// <summary>Logs the start of a render run.</summary>
     /// <param name="width">The image width in pixels.</param>
@@ -628,6 +635,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         double raysPerSecond
     );
 
+/*
     /// <summary>
     /// Saves the last render result as PNG.
     /// </summary>
@@ -653,6 +661,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         StatusText = $"Saved {Path.GetFileName(path)}.";
     }
+*/
 
     /// <summary>Prevents the fields and the camera from updating each other in a loop.</summary>
     private bool _isSyncingCamera;

@@ -36,8 +36,10 @@ public partial class MainWindow : Window
     /// </summary>
     private readonly ModelPreviewControl _preview;
 
+/*
     /// <summary>The control displaying the completed render.</summary>
     private readonly Image _resultImage;
+*/
 
     /// <summary>The previous pointer position during camera dragging.</summary>
     private Point? _lastCameraPointerPosition;
@@ -63,9 +65,11 @@ public partial class MainWindow : Window
             this.FindControl<ModelPreviewControl>("Preview")
             ?? throw new InvalidOperationException("The model preview control was not found.");
 
+/*
         _resultImage =
             this.FindControl<Image>("RenderResultImage")
             ?? throw new InvalidOperationException("The render result image was not found.");
+*/
 
         viewModel.PropertyChanged += ViewModelPropertyChanged;
         viewModel.RenderStarted += ViewModelRenderStarted;
@@ -103,17 +107,18 @@ public partial class MainWindow : Window
             return;
         }
 
+/*
         if (e.PropertyName != nameof(MainWindowViewModel.RenderResult))
         {
             return;
         }
 
         var buffer = viewModel.RenderResult;
-        var bitmap = buffer is null ? null : FrameBufferBitmap.Create(buffer);
+        var bitmap = buffer is null ? null : FrameBufferBitmap.Create(buffer);       
         var previous = _resultImage.Source as WriteableBitmap;
-
         _resultImage.Source = bitmap;
         previous?.Dispose();
+*/
     }
 
     /// <summary>
@@ -205,9 +210,11 @@ public partial class MainWindow : Window
             viewModel.RenderStarted -= ViewModelRenderStarted;
         }
 
+/*
         var bitmap = _resultImage.Source as WriteableBitmap;
         _resultImage.Source = null;
         bitmap?.Dispose();
+*/
 
         base.OnClosed(e);
     }
@@ -303,6 +310,7 @@ public partial class MainWindow : Window
         }
     }
 
+/*
     /// <summary>
     /// Opens a save dialog and saves the render result as PNG
     /// </summary>
@@ -375,4 +383,7 @@ public partial class MainWindow : Window
             button.IsEnabled = true;
         }
     }
+
+*/
+
 }

@@ -30,16 +30,18 @@ Reference (command bindings): https://docs.avaloniaui.net/docs/how-to/mvvm-how-t
   </Window.Styles>
 
   <Grid>
-    <DockPanel IsVisible="{Binding !IsResultVisible}">
+    <DockPanel>
       <Border DockPanel.Dock="Top" BorderBrush="Gray" BorderThickness="0,0,0,1" Padding="8">
         <StackPanel Orientation="Horizontal" Spacing="8">
           <Button Content="Import OBJ" Click="ImportModelClicked" />
           <Button Content="Import Scene" />
+          <!--
           <Button
             Content="Show Result"
             Command="{Binding ShowResultCommand}"
             IsVisible="{Binding HasRenderResult}"
           />
+          -->
           <TextBlock
             Text="{Binding ModelPath}"
             ToolTip.Tip="{Binding ModelPath}"
@@ -293,11 +295,9 @@ Reference (command bindings): https://docs.avaloniaui.net/docs/how-to/mvvm-how-t
       </Grid>
     </DockPanel>
 
-    <DockPanel IsVisible="{Binding IsResultVisible}">
+    <DockPanel>
       <Border DockPanel.Dock="Top" BorderBrush="Gray" BorderThickness="0,0,0,1" Padding="8">
         <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button Content="Edit Scene" Command="{Binding EditSceneCommand}" />
-          <Button Content="Save PNG" Click="SavePngClicked" />
           <Button Content="Export Scene" />
         </StackPanel>
       </Border>
