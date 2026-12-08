@@ -58,6 +58,12 @@ public sealed partial class RenderViewModel : ObservableObject, IDisposable
     /// </summary>
     public event EventHandler? FrameUpdated;
 
+    /// <summary>Raised when the user wants to edit the scene of this render again.</summary>
+    public event EventHandler? EditSceneRequested;
+
+    /// <summary>Raised when the window of this render should close.</summary>
+    public event EventHandler? CloseRequested;
+
     /// <summary>
     /// Gets the interval in which progress and finished tiles are read.
     /// </summary>
@@ -145,4 +151,21 @@ public sealed partial class RenderViewModel : ObservableObject, IDisposable
         StatusText = "Cancelling...";
         Job.Cancel();
     }
+
+    /// <summary>Asks the main window to load the scene of this render again.</summary>
+    [RelayCommand]
+    private void EditScene() => EditSceneRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Cancels a running render and asks the window to close.</summary>
+    [RelayCommand]
+    private void Exit()
+    {
+        if (IsRunning)
+        {
+            Job.Cancel();
+        }
+
+        CloseRequested?.Invoke(this, EventArgs.Empty);
+    }
+
 }
