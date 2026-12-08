@@ -134,6 +134,7 @@ public sealed class RayTracer : IRenderer
         for (int y = tile.Y; y < tile.Y + tile.Height; y++)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            Thread.Sleep(5);
             
             for (int x = tile.X; x < tile.X + tile.Width; x++)
             {
