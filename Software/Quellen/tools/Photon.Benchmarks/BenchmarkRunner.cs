@@ -82,8 +82,10 @@ public static class BenchmarkRunner
             renderMilliseconds[runIndex] = statistics.RenderTime.TotalMilliseconds;
             totalRayCount += statistics.RayCount;
 
+            var multithreading =
+                renderSettings.MaxDegreeOfParallelism == -1 ? ", Multithreading" : "";
             Console.WriteLine(
-                $"Benchmark completed: {accelerationStructure.Name}, {tiling.Name} - Run {runIndex + 1}/{runCount}"
+                $"Benchmark completed: {accelerationStructure.Name}, {tiling.Name}{multithreading} - Run {runIndex + 1}/{runCount}"
             );
         }
 
