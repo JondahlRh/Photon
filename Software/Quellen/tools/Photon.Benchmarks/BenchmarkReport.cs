@@ -64,10 +64,12 @@ public sealed record BenchmarkReport(
 /// </summary>
 /// <param name="ModelName">The display name of the benchmarked model.</param>
 /// <param name="TriangleCount">The number of triangles in the scene.</param>
+/// <param name="ParallelRendering">Whether rendering was performed in parallel.</param>
 /// <param name="Results">The results for each combination of acceleration structure and tiling.</param>
 public sealed record ModelBenchmarkResult(
     string ModelName,
     int TriangleCount,
+    bool ParallelRendering,
     IReadOnlyList<BenchmarkResult> Results
 );
 
