@@ -76,7 +76,7 @@ else
     ' "${input_file}"
   )"
   environment_slug="${environment_slug:-unknown-environment}"
-  output_file="${repository_root}/Dokumentation/Benchmark-Ergebnisse-${environment_slug}.md"
+  output_file="${repository_root}/Dokumentation/Benchmark/Benchmark-Ergebnisse-${environment_slug}.md"
 fi
 
 output_directory="$(dirname -- "${output_file}")"
