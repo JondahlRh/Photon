@@ -3,6 +3,11 @@
 Ticket: [#240 Kacheln statt Zeilen](https://github.com/JondahlRh/Photon/issues/240)
 Autor: XISander (mit Unterstützung von Claude)
 
+Die Markdown-Berichte werden standardmäßig unter
+`Dokumentation/Benchmark/Benchmark-Ergebnisse-<CPU>-<Threads>-<Betriebssystem>.md`
+gespeichert. Zum Aktualisieren im Repository-Ordner
+`./scripts/generate_benchmark_report.sh` ausführen; dafür muss `jq` installiert sein.
+
 ## Fragestellung
 
 Bisher wurde das Bild zeilenweise parallel gerendert: Jeder Arbeitsschritt war eine ganze

@@ -46,7 +46,12 @@ public static class Benchmark
             Console.WriteLine($"Loading model: {modelName} ({modelPath})");
             Model model = ObjMtlImporter.Load(modelPath).Model;
 
-            var modelBenchmarkResult = RunModel(configuration, modelName, model);
+            ModelBenchmarkResult modelBenchmarkResult;
+
+            modelBenchmarkResult = RunModel(configuration, false, modelName, model);
+            modelBenchmarkResults.Add(modelBenchmarkResult);
+
+            modelBenchmarkResult = RunModel(configuration, true, modelName, model);
             modelBenchmarkResults.Add(modelBenchmarkResult);
         }
 
@@ -103,11 +108,13 @@ public static class Benchmark
     /// and tiling. Acceleration structures whose triangle limit the model exceeds are skipped.
     /// </summary>
     /// <param name="configuration">The benchmark configuration.</param>
+    /// <param name="parallelRendering">Whether rendering should use parallel execution.</param>
     /// <param name="modelName">The display name of the model.</param>
     /// <param name="model">The model to render.</param>
     /// <returns>The results for each benchmarked combination.</returns>
     private static ModelBenchmarkResult RunModel(
         BenchmarkConfiguration configuration,
+        bool parallelRendering,
         string modelName,
         Model model
     )
@@ -125,7 +132,9 @@ public static class Benchmark
         );
         var lighting = new Lighting(new Vector3(0.1f, 0.1f, 0.1f), [light]);
         var scene = new Scene(model, lighting, camera);
-        var renderSettings = new RenderSettings(new Vector3(0.5f, 0.5f, 0.5f));
+        var renderSettings = parallelRendering
+            ? new RenderSettings(new Vector3(0.5f, 0.5f, 0.5f), 5, -1)
+            : new RenderSettings(new Vector3(0.5f, 0.5f, 0.5f), 5, 1);
 
         var results = new List<BenchmarkResult>(
             configuration.AccelerationStructures.Count * configuration.Tilings.Count
@@ -155,6 +164,6 @@ public static class Benchmark
             }
         }
 
-        return new ModelBenchmarkResult(modelName, model.TriangleCount, results);
+        return new ModelBenchmarkResult(modelName, model.TriangleCount, parallelRendering, results);
     }
 }
