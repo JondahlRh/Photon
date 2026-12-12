@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------
-// Author:        BrackyDayn
+// Author:        BrackyDayn, Florian Hipp
 // AI Assistance: ChatGPT Codex for help with editable light properties, validation, and intensity scaling.
 // -----------------------------------------------------------------------------
 // Reference (observable properties): https://learn.microsoft.com/en-us/dotnet/communitytoolkit/mvvm/generators/observableproperty
@@ -94,4 +94,21 @@ public sealed partial class LightViewModel : ObservableObject
     {
         return float.IsFinite(value) && value >= 0f && value <= 1f;
     }
+
+    /// <summary>
+    /// Creates an independent copy with the same values.
+    /// </summary>
+    /// <returns>The copy.</returns>
+    public LightViewModel Clone() =>
+        new()
+        {
+            Name = Name,
+            PositionX = PositionX,
+            PositionY = PositionY,
+            PositionZ = PositionZ,
+            Intensity = Intensity,
+            ColorR = ColorR,
+            ColorG = ColorG,
+            ColorB = ColorB,
+        };
 }

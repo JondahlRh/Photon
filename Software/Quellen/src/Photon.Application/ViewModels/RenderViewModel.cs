@@ -34,29 +34,49 @@ public sealed partial class RenderViewModel : ObservableObject, IDisposable
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
     private bool _isRunning;
 
+    /// <summary>Saves the finished image as PNG; <c>null</c> if saving is unavailable.</summary>
+    private readonly IImageExporter? _imageExporter;
+
+    /// <summary>Whether the render finished, so the image can be saved.</summary>
+    [ObservableProperty]
+    private bool _isFinished;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="RenderViewModel"/> class with a new render job.
     /// </summary>
     /// <param name="scene">The immutable scene to render.</param>
     /// <param name="settings">The immutable render settings.</param>
     /// <param name="renderer">The rendering method.</param>
+    /// <param name="imageExporter">Saves the finished image as PNG; optional.</param>
     /// <exception cref="ArgumentNullException">Thrown if an argument is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">
     /// Thrown if the camera width or height is zero or negative.
     /// </exception>
     /// <exception cref="OverflowException">Thrown if the image has too many pixels.</exception>
-    public RenderViewModel(Scene scene, RenderSettings settings, IRenderer renderer)
+    public RenderViewModel(
+        Scene scene,
+        RenderSettings settings,
+        IRenderer renderer,
+        IImageExporter? imageExporter = null
+    )
     {
         ArgumentNullException.ThrowIfNull(renderer);
 
         Job = new RenderJob(scene, settings);
         _renderer = renderer;
+        _imageExporter = imageExporter;
     }
 
     /// <summary>
     /// Raised on the thread that called <see cref="RunAsync"/> whenever new rows may be finished.
     /// </summary>
     public event EventHandler? FrameUpdated;
+
+    /// <summary>Raised when the user wants to edit the scene of this render again.</summary>
+    public event EventHandler? EditSceneRequested;
+
+    /// <summary>Raised when the window of this render should close.</summary>
+    public event EventHandler? CloseRequested;
 
     /// <summary>
     /// Gets the interval in which progress and finished tiles are read.
@@ -101,6 +121,7 @@ public sealed partial class RenderViewModel : ObservableObject, IDisposable
 
             RenderStatistics statistics = await renderTask;
             StatusText = "Render finished.";
+            IsFinished = true;
             return statistics;
         }
         catch (OperationCanceledException)
@@ -118,6 +139,33 @@ public sealed partial class RenderViewModel : ObservableObject, IDisposable
             IsRunning = false;
             Refresh();
         }
+    }
+
+    /// <summary>
+    /// Saves the finished image as PNG.
+    /// </summary>
+    /// <param name="path">The target file path.</param>
+    /// <returns>A task that finishes when the file is saved.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown if no exporter is available or the render did not finish.
+    /// </exception>
+    public async Task SavePngAsync(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        if (_imageExporter is null)
+        {
+            throw new InvalidOperationException("No image exporter available.");
+        }
+
+        if (Job.Status != RenderJobStatus.Completed)
+        {
+            throw new InvalidOperationException("Only a finished render can be saved.");
+        }
+
+        StatusText = "Saving PNG...";
+        await _imageExporter.ExportPngAsync(FrameBuffer, path);
+        StatusText = $"Saved {Path.GetFileName(path)}.";
     }
 
     /// <inheritdoc/>
@@ -144,5 +192,21 @@ public sealed partial class RenderViewModel : ObservableObject, IDisposable
     {
         StatusText = "Cancelling...";
         Job.Cancel();
+    }
+
+    /// <summary>Asks the main window to load the scene of this render again.</summary>
+    [RelayCommand]
+    private void EditScene() => EditSceneRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Cancels a running render and asks the window to close.</summary>
+    [RelayCommand]
+    private void Exit()
+    {
+        if (IsRunning)
+        {
+            Job.Cancel();
+        }
+
+        CloseRequested?.Invoke(this, EventArgs.Empty);
     }
 }

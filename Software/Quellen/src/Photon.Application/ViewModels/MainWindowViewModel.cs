@@ -43,9 +43,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public MainWindowViewModel()
         : this(null) { }
 
-    /// <summary>
-    /// The model most recently imported successfully.
-    /// </summary>
+    /// <summary>The model most recently imported, or <c>null</c> if the editor is empty.</summary>
+    [ObservableProperty]
     private Model? _loadedModel;
 
     /// <summary>
@@ -208,13 +207,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private double _progressPercent;
 
-    /// <summary>True wenn die Render-Ansicht angezeigt wird</summary>
-    [ObservableProperty]
-    private bool _isResultVisible;
-
-    /// <summary>True sobald ein Renderergebnis existiert</summary>
-    [ObservableProperty]
-    private bool _hasRenderResult;
+    /*
+        /// <summary>True wenn die Render-Ansicht angezeigt wird</summary>
+        [ObservableProperty]
+        private bool _isResultVisible;
+    */
+    /*
+        /// <summary>True sobald ein Renderergebnis existiert</summary>
+        [ObservableProperty]
+        private bool _hasRenderResult;
+    */
 
     /// <summary>
     /// Path of the model most recently imported successfully.
@@ -239,7 +241,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             ImportResult result = await Task.Run(() => ObjMtlImporter.Load(path));
             Model model = result.Model;
 
-            _loadedModel = model;
+            LoadedModel = model;
             UpdateCameraFields();
 
             ModelPath = path;
@@ -269,7 +271,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private Scene CreateRenderScene()
     {
         Model model =
-            _loadedModel ?? throw new InvalidOperationException("Import model before rendering");
+            LoadedModel ?? throw new InvalidOperationException("Import model before rendering");
 
         var camera = Camera.FrameBounds(
             model.Bounds,
@@ -285,18 +287,92 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return new Scene(model, lighting, camera);
     }
 
-    /// <summary>Renders the imported model without blocking the UI.</summary>
-    [RelayCommand]
+    /// <summary>
+    /// Captures the current editor state with copies of all lights.
+    /// </summary>
+    /// <returns>The captured scene.</returns>
+    /// <exception cref="InvalidOperationException">Thrown if no model is loaded.</exception>
+    public SceneSnapshot CreateSceneSnapshot()
+    {
+        Model model = LoadedModel ?? throw new InvalidOperationException("Import a model first.");
+
+        return new SceneSnapshot(
+            model,
+            ModelPath,
+            CameraOrientation,
+            CameraZoom,
+            RenderWidth,
+            RenderHeight,
+            Lights.Select(light => light.Clone()).ToArray()
+        );
+    }
+
+    /// <summary>
+    /// Loads a captured scene back into the editor. The lights are copied again, so the
+    /// snapshot can be restored several times.
+    /// </summary>
+    /// <param name="snapshot">The scene to edit again.</param>
+    public void RestoreScene(SceneSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
+        ClearScene();
+
+        RenderWidth = snapshot.RenderWidth;
+        RenderHeight = snapshot.RenderHeight;
+        LoadedModel = snapshot.Model;
+        ModelPath = snapshot.ModelPath;
+        CameraZoom = snapshot.CameraZoom;
+        CameraOrientation = snapshot.CameraOrientation;
+
+        foreach (LightViewModel saved in snapshot.Lights)
+        {
+            LightViewModel light = saved.Clone();
+            light.PropertyChanged += LightPropertyChanged;
+            Lights.Add(light);
+        }
+
+        SelectedLight = Lights.FirstOrDefault();
+        OnPropertyChanged(nameof(HasLights));
+        UpdatePreviewLights();
+        UpdateCameraFields();
+        StatusText = $"Editing {Path.GetFileName(snapshot.ModelPath)}.";
+    }
+
+    /// <summary>
+    /// Removes the model and all lights, so a new scene can be built.
+    /// </summary>
+    private void ClearScene()
+    {
+        foreach (LightViewModel light in Lights)
+        {
+            light.PropertyChanged -= LightPropertyChanged;
+        }
+
+        Lights.Clear();
+        SelectedLight = null;
+        OnPropertyChanged(nameof(HasLights));
+        PreviewLights = Array.Empty<PointLight>();
+        LoadedModel = null;
+        ModelPath = string.Empty;
+        ResetCamera();
+    }
+
+    /// <summary>
+    /// Starts a render of the current scene and clears the editor for the next scene. Several
+    /// renders can run at the same time.
+    /// </summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task StartRenderAsync()
     {
-        if (_loadedModel is null)
+        if (LoadedModel is null)
         {
             StatusText = "Import a model before rendering.";
             return;
         }
 
-        HasRenderResult = false;
-        IsResultVisible = false;
+        //HasRenderResult = false;
+        //IsResultVisible = false;
         ProgressPercent = 0;
         StatusText = "Rendering...";
         LogSimpleMessage("Rendering...");
@@ -304,19 +380,27 @@ public sealed partial class MainWindowViewModel : ObservableObject
         try
         {
             Scene scene = CreateRenderScene();
-            using var render = new RenderViewModel(scene, RenderSettings.Default, _renderer);
+            SceneSnapshot snapshot = CreateSceneSnapshot();
+            using var render = new RenderViewModel(
+                scene,
+                RenderSettings.Default,
+                _renderer,
+                _imageExporter
+            );
             render.FrameUpdated += (_, _) => ProgressPercent = render.ProgressPercent;
+            render.EditSceneRequested += (_, _) => RestoreScene(snapshot);
 
             LogRenderStarted(RenderWidth, RenderHeight, SamplesPerPixel, MaxRecursionDepth);
             RenderStarted?.Invoke(this, render);
+
+            ClearScene();
+            StatusText = "Render started. Import the next model.";
 
             RenderStatistics statistics = await render.RunAsync();
 
             RenderResult = render.FrameBuffer;
             ProgressPercent = 100;
-            HasRenderResult = true;
-            IsResultVisible = true;
-            StatusText = "Render finished.";
+            StatusText = $"Render of {Path.GetFileName(snapshot.ModelPath)} finished.";
             LogSimpleMessage("Render finished.");
             LogRenderStatistics(
                 statistics.Width,
@@ -361,9 +445,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         CameraOrientation = Quaternion.Normalize(CameraOrientation * change);
     }
 
-    /// <summary>Switches from the result view back to the scene editor.</summary>
-    [RelayCommand]
-    private void EditScene() => IsResultVisible = false;
+    /*
+        /// <summary>Switches from the result view back to the scene editor.</summary>
+        [RelayCommand]
+        private void EditScene() => IsResultVisible = false;
+    */
 
     /// <summary>
     /// Restores the initial camera orientation.
@@ -384,7 +470,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void AddLight()
     {
-        if (_loadedModel is null)
+        if (LoadedModel is null)
         {
             StatusText = "Import a model before adding a light.";
             return;
@@ -397,14 +483,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         var camera = Camera.FrameBounds(
-            _loadedModel.Bounds,
+            LoadedModel.Bounds,
             RenderWidth,
             RenderHeight,
             CameraOrientation,
             (float)CameraZoom
         );
 
-        Vector3 position = Vector3.Lerp(camera.Position, _loadedModel.Bounds.Center, 0.5f);
+        Vector3 position = Vector3.Lerp(camera.Position, LoadedModel.Bounds.Center, 0.5f);
 
         var light = new LightViewModel
         {
@@ -457,11 +543,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// </param>
     private void MoveSelectedLight(Vector3 direction)
     {
-        if (SelectedLight is null || _loadedModel is null)
+        if (SelectedLight is null || LoadedModel is null)
         {
             return;
         }
-        float step = MathF.Max(0.001f, _loadedModel.Bounds.Size.Length() * 0.025f);
+        float step = MathF.Max(0.001f, LoadedModel.Bounds.Size.Length() * 0.025f);
 
         Vector3 movement =
             Vector3.Transform(direction, Quaternion.Normalize(CameraOrientation)) * step;
@@ -521,9 +607,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    /// <summary>Switches to the last render result.</summary>
-    [RelayCommand]
-    private void ShowResult() => IsResultVisible = true;
+    /*
+        /// <summary>Switches to the last render result.</summary>
+        [RelayCommand]
+        private void ShowResult() => IsResultVisible = true;
+    */
 
     /// <summary>Logs the start of a render run.</summary>
     /// <param name="width">The image width in pixels.</param>
@@ -556,31 +644,33 @@ public sealed partial class MainWindowViewModel : ObservableObject
         double raysPerSecond
     );
 
-    /// <summary>
-    /// Saves the last render result as PNG.
-    /// </summary>
-    /// <param name="path">The target file path.</param>
-    /// <returns>A task that finishes when the file is saved.</returns>
-    public async Task SavePngAsync(string path)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
-        if (_imageExporter is null)
+    /*
+        /// <summary>
+        /// Saves the last render result as PNG.
+        /// </summary>
+        /// <param name="path">The target file path.</param>
+        /// <returns>A task that finishes when the file is saved.</returns>
+        public async Task SavePngAsync(string path)
         {
-            throw new InvalidOperationException("No image exporter available.");
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+    
+            if (_imageExporter is null)
+            {
+                throw new InvalidOperationException("No image exporter available.");
+            }
+    
+            if (RenderResult is null)
+            {
+                throw new InvalidOperationException("There is no render result to save.");
+            }
+    
+            StatusText = "Saving PNG...";
+    
+            await _imageExporter.ExportPngAsync(RenderResult, path);
+    
+            StatusText = $"Saved {Path.GetFileName(path)}.";
         }
-
-        if (RenderResult is null)
-        {
-            throw new InvalidOperationException("There is no render result to save.");
-        }
-
-        StatusText = "Saving PNG...";
-
-        await _imageExporter.ExportPngAsync(RenderResult, path);
-
-        StatusText = $"Saved {Path.GetFileName(path)}.";
-    }
+    */
 
     /// <summary>Prevents the fields and the camera from updating each other in a loop.</summary>
     private bool _isSyncingCamera;
@@ -646,19 +736,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Writes the current camera position, target and up vector into the input fields.</summary>
     private void UpdateCameraFields()
     {
-        if (_loadedModel is null || RenderWidth <= 0 || RenderHeight <= 0)
+        if (LoadedModel is null || RenderWidth <= 0 || RenderHeight <= 0)
         {
             return;
         }
 
         Camera camera = Camera.FrameBounds(
-            _loadedModel.Bounds,
+            LoadedModel.Bounds,
             RenderWidth,
             RenderHeight,
             CameraOrientation,
             (float)CameraZoom
         );
-        Vector3 target = _loadedModel.Bounds.Center;
+        Vector3 target = LoadedModel.Bounds.Center;
 
         _isSyncingCamera = true;
         try
