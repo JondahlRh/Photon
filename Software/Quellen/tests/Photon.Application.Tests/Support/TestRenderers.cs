@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
 // Author:        Luca Lengl, XISander
-// AI Assistance: Claude for Information, Bug, Warning, tile rendering
+// AI Assistance: Claude for Information, Bug, Warning, tile rendering and render helpers
 // -----------------------------------------------------------------------------
 
 using System.Numerics;
@@ -40,18 +40,51 @@ internal static class TestRenderers
         );
     }
 
-    /// <summary>Renders and loads the scene back, like "Edit Scene" in the render window.</summary>
-    public static async Task RenderAndEditSceneAsync(MainWindowViewModel viewModel)
+    /// <summary>
+    /// Runs the render command and returns the render it started.
+    /// </summary>
+    /// <param name="viewModel">The main window view model with the scene to render.</param>
+    /// <returns>The started render, or <c>null</c> if no render was started.</returns>
+    public static async Task<RenderViewModel?> StartRenderAsync(MainWindowViewModel viewModel)
     {
         RenderViewModel? started = null;
         void OnStarted(object? sender, RenderViewModel render) => started = render;
 
         viewModel.RenderStarted += OnStarted;
-        await viewModel.StartRenderCommand.ExecuteAsync(null);
-        viewModel.RenderStarted -= OnStarted;
+        try
+        {
+            await viewModel.StartRenderCommand.ExecuteAsync(null);
+        }
+        finally
+        {
+            viewModel.RenderStarted -= OnStarted;
+        }
 
+        return started;
+    }
+
+    /// <summary>
+    /// Runs the render command and returns the render, which must have started.
+    /// </summary>
+    /// <param name="viewModel">The main window view model with the scene to render.</param>
+    /// <returns>The started render.</returns>
+    public static async Task<RenderViewModel> RenderAsync(MainWindowViewModel viewModel)
+    {
+        RenderViewModel? started = await StartRenderAsync(viewModel);
         Assert.NotNull(started);
-        started.EditSceneCommand.Execute(null);
+        return started;
+    }
+
+    /// <summary>
+    /// Renders and loads the scene back, like "Edit Scene" in the render window.
+    /// </summary>
+    /// <param name="viewModel">The main window view model with the scene to render.</param>
+    /// <returns>The finished render.</returns>
+    public static async Task<RenderViewModel> RenderAndEditSceneAsync(MainWindowViewModel viewModel)
+    {
+        RenderViewModel render = await RenderAsync(viewModel);
+        render.EditSceneCommand.Execute(null);
+        return render;
     }
 }
 

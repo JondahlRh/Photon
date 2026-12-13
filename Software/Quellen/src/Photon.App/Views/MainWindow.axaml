@@ -36,13 +36,6 @@ Reference (command bindings): https://docs.avaloniaui.net/docs/how-to/mvvm-how-t
           <Button Content="Import OBJ" Click="ImportModelClicked" />
           <Button Content="Import Scene" />
           <Button Content="Export Scene" />
-          <!--
-          <Button
-            Content="Show Result"
-            Command="{Binding ShowResultCommand}"
-            IsVisible="{Binding HasRenderResult}"
-          />
-          -->
           <TextBlock
             Text="{Binding ModelPath}"
             ToolTip.Tip="{Binding ModelPath}"
@@ -56,23 +49,18 @@ Reference (command bindings): https://docs.avaloniaui.net/docs/how-to/mvvm-how-t
       </Border>
 
       <Border DockPanel.Dock="Bottom" BorderBrush="Gray" BorderThickness="0,1,0,0" Padding="8">
-        <Grid ColumnDefinitions="120, *, Auto" ColumnSpacing="12">
-          <TextBlock Grid.Column="0" Text="{Binding StatusText}" VerticalAlignment="Center" />
-          <!-- ProgessBar ist jetzt im RenderWindow
-          <ProgressBar
-            Grid.Column="1"
-            Minimum="0"
-            Maximum="100"
-            Value="{Binding ProgressPercent}"
+        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
+          <TextBlock
+            Grid.Column="0"
+            Text="{Binding StatusText}"
+            TextTrimming="CharacterEllipsis"
             VerticalAlignment="Center"
           />
-        -->
-          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-            <!-- Cancel Button ist jetzt im RenderWindow
-            <Button Content="Cancel"/>
-          -->
-            <Button Content="Start Rendering" Command="{Binding StartRenderCommand}" />
-          </StackPanel>
+          <Button
+            Grid.Column="1"
+            Content="Start Rendering"
+            Command="{Binding StartRenderCommand}"
+          />
         </Grid>
       </Border>
 

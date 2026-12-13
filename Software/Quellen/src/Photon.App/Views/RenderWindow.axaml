@@ -18,7 +18,7 @@
     </Border>
 
     <Border DockPanel.Dock="Bottom" BorderBrush="Gray" BorderThickness="0,1,0,0" Padding="8">
-      <Grid ColumnDefinitions="140, *, Auto" ColumnSpacing="12">
+      <Grid ColumnDefinitions="140, *, Auto, Auto" ColumnSpacing="12">
         <TextBlock Grid.Column="0" Text="{Binding StatusText}" VerticalAlignment="Center" />
         <ProgressBar
           Grid.Column="1"
@@ -28,8 +28,14 @@
           ShowProgressText="True"
           VerticalAlignment="Center"
         />
-        <Button
+        <TextBlock
           Grid.Column="2"
+          Text="{Binding ElapsedText}"
+          ToolTip.Tip="Elapsed render time"
+          VerticalAlignment="Center"
+        />
+        <Button
+          Grid.Column="3"
           Content="Cancel"
           Command="{Binding CancelCommand}"
           VerticalAlignment="Center"

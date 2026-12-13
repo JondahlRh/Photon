@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
 // Author:        Luca Lengl, XISander, Florian Hipp
-// AI Assistance: Claude for Information, Bugs, Warnings and tile display
+// AI Assistance: Claude for Information, Bugs, Warnings, tile display and window lifetime
 // -----------------------------------------------------------------------------
 using System;
 using System.IO;
@@ -15,7 +15,7 @@ using Photon.Application.ViewModels;
 namespace Photon.App.Views;
 
 /// <summary>
-/// Shows one render: the image with all finished tiles and the progress.
+/// Shows one render: the image with all finished tiles, the progress and the elapsed time.
 /// </summary>
 public partial class RenderWindow : Window
 {
@@ -68,11 +68,9 @@ public partial class RenderWindow : Window
             _viewModel.FrameUpdated -= ViewModelFrameUpdated;
             _viewModel.CloseRequested -= ViewModelCloseRequested;
 
-            // Closing the window, also with its close button, stops a running render.
-            if (_viewModel.IsRunning)
-            {
-                _viewModel.Job.Cancel();
-            }
+            // The window owns the render. Closing it, also with its close button, stops a
+            // running render and releases the render job.
+            _viewModel.Dispose();
         }
 
         var bitmap = _image.Source as WriteableBitmap;
