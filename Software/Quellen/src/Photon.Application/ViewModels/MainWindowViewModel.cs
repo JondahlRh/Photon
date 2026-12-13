@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
 // Author:        BrackyDayn, Florian Hipp, MJZgh, Luca Lengl
-// AI Assistance: ChatGpt for Triangle coordiantes, Summary and Exeptions; Claude for logging documentation; ChatGPT Codex for merge conflict resolution and free camera rotation; Claude for live rendering
+// AI Assistance: ChatGpt for Triangle coordiantes, Summary and Exeptions; Claude for logging documentation; ChatGPT Codex for merge conflict resolution and free camera rotation
 // -----------------------------------------------------------------------------
 // Inspiration (MVVM and commands): https://docs.avaloniaui.net/docs/how-to/mvvm-how-to
 // Reference (camera rotation): https://learn.microsoft.com/en-us/dotnet/api/system.numerics.quaternion.createfromrotationmatrix?view=net-10.0
@@ -78,12 +78,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>The renderer used to generate images.</summary>
     private readonly RayTracer _renderer = new RayTracer(AccelerationStructureFactory.CreateBvh);
 
-    /// <summary>The most recent completed render.</summary>
-    [ObservableProperty]
-    private FrameBuffer? _renderResult;
-
     /// <summary>
     /// Raised when a render starts, so the view can show it in its own window while it runs.
+    /// The receiver owns the render and disposes it when it is no longer shown.
     /// </summary>
     public event EventHandler<RenderViewModel>? RenderStarted;
 
@@ -202,21 +199,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Status bar text</summary>
     [ObservableProperty]
     private string _statusText = "Ready";
-
-    /// <summary>Render Progress</summary>
-    [ObservableProperty]
-    private double _progressPercent;
-
-    /*
-        /// <summary>True wenn die Render-Ansicht angezeigt wird</summary>
-        [ObservableProperty]
-        private bool _isResultVisible;
-    */
-    /*
-        /// <summary>True sobald ein Renderergebnis existiert</summary>
-        [ObservableProperty]
-        private bool _hasRenderResult;
-    */
 
     /// <summary>
     /// Path of the model most recently imported successfully.
@@ -371,9 +353,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        //HasRenderResult = false;
-        //IsResultVisible = false;
-        ProgressPercent = 0;
         StatusText = "Rendering...";
         LogSimpleMessage("Rendering...");
 
@@ -381,13 +360,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             Scene scene = CreateRenderScene();
             SceneSnapshot snapshot = CreateSceneSnapshot();
-            using var render = new RenderViewModel(
+            var render = new RenderViewModel(
                 scene,
                 RenderSettings.Default,
                 _renderer,
                 _imageExporter
             );
-            render.FrameUpdated += (_, _) => ProgressPercent = render.ProgressPercent;
             render.EditSceneRequested += (_, _) => RestoreScene(snapshot);
 
             LogRenderStarted(RenderWidth, RenderHeight, SamplesPerPixel, MaxRecursionDepth);
@@ -398,8 +376,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
             RenderStatistics statistics = await render.RunAsync();
 
-            RenderResult = render.FrameBuffer;
-            ProgressPercent = 100;
             StatusText = $"Render of {Path.GetFileName(snapshot.ModelPath)} finished.";
             LogSimpleMessage("Render finished.");
             LogRenderStatistics(
@@ -413,7 +389,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            ProgressPercent = 0;
             StatusText = "Render cancelled.";
             LogSimpleMessage("Render cancelled.");
         }
@@ -444,12 +419,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         CameraOrientation = Quaternion.Normalize(CameraOrientation * change);
     }
-
-    /*
-        /// <summary>Switches from the result view back to the scene editor.</summary>
-        [RelayCommand]
-        private void EditScene() => IsResultVisible = false;
-    */
 
     /// <summary>
     /// Restores the initial camera orientation.
@@ -607,12 +576,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    /*
-        /// <summary>Switches to the last render result.</summary>
-        [RelayCommand]
-        private void ShowResult() => IsResultVisible = true;
-    */
-
     /// <summary>Logs the start of a render run.</summary>
     /// <param name="width">The image width in pixels.</param>
     /// <param name="height">The image height in pixels.</param>
@@ -643,34 +606,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         double renderMilliseconds,
         double raysPerSecond
     );
-
-    /*
-        /// <summary>
-        /// Saves the last render result as PNG.
-        /// </summary>
-        /// <param name="path">The target file path.</param>
-        /// <returns>A task that finishes when the file is saved.</returns>
-        public async Task SavePngAsync(string path)
-        {
-            ArgumentException.ThrowIfNullOrWhiteSpace(path);
-    
-            if (_imageExporter is null)
-            {
-                throw new InvalidOperationException("No image exporter available.");
-            }
-    
-            if (RenderResult is null)
-            {
-                throw new InvalidOperationException("There is no render result to save.");
-            }
-    
-            StatusText = "Saving PNG...";
-    
-            await _imageExporter.ExportPngAsync(RenderResult, path);
-    
-            StatusText = $"Saved {Path.GetFileName(path)}.";
-        }
-    */
 
     /// <summary>Prevents the fields and the camera from updating each other in a loop.</summary>
     private bool _isSyncingCamera;
