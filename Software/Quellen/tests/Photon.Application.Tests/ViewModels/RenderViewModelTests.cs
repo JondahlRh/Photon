@@ -175,14 +175,16 @@ public sealed class RenderViewModelTests
     }
 
     [Theory]
-    [InlineData(0, "00:00")]
-    [InlineData(75, "01:15")]
-    [InlineData(3723, "1:02:03")]
-    public void ElapsedTextShowsMinutesAndSecondsAndHoursIfNeeded(int seconds, string expected)
+    [InlineData(0, "00:00.0")]
+    [InlineData(340, "00:00.3")]
+    [InlineData(12_345, "00:12.3")]
+    [InlineData(75_000, "01:15.0")]
+    [InlineData(3_723_000, "1:02:03")]
+    public void ElapsedTextShowsTenthsOfSecondsAndHoursIfNeeded(int milliseconds, string expected)
     {
         using var viewModel = CreateRender();
 
-        viewModel.Elapsed = TimeSpan.FromSeconds(seconds);
+        viewModel.Elapsed = TimeSpan.FromMilliseconds(milliseconds);
 
         Assert.Equal(expected, viewModel.ElapsedText);
     }

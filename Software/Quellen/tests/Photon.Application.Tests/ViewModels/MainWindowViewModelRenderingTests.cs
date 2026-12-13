@@ -261,6 +261,21 @@ public sealed class MainWindowViewModelRenderingTests
     }
 
     [Fact]
+    public async Task RenderLeavesOneCoreFreeForTheRenderWindow()
+    {
+        using var model = new TestObjFile();
+        var viewModel = new MainWindowViewModel { RenderWidth = 8, RenderHeight = 8 };
+        await viewModel.LoadModelAsync(model.Path);
+
+        RenderViewModel render = await TestRenderers.RenderAsync(viewModel);
+
+        Assert.Equal(
+            Math.Max(1, Environment.ProcessorCount - 1),
+            render.Job.Settings.MaxDegreeOfParallelism
+        );
+    }
+
+    [Fact]
     public async Task RenderStartClearsTheEditor()
     {
         using var model = new TestObjFile();

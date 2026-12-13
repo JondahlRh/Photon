@@ -79,6 +79,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly RayTracer _renderer = new RayTracer(AccelerationStructureFactory.CreateBvh);
 
     /// <summary>
+    /// The settings for every render. One core stays free, because the timer that refreshes the
+    /// render window runs on the thread pool and would otherwise wait until the render ends.
+    /// </summary>
+    private readonly RenderSettings _renderSettings = RenderSettings.Default with
+    {
+        MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1),
+    };
+
+    /// <summary>
     /// Raised when a render starts, so the view can show it in its own window while it runs.
     /// The receiver owns the render and disposes it when it is no longer shown.
     /// </summary>
@@ -360,12 +369,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             Scene scene = CreateRenderScene();
             SceneSnapshot snapshot = CreateSceneSnapshot();
-            var render = new RenderViewModel(
-                scene,
-                RenderSettings.Default,
-                _renderer,
-                _imageExporter
-            );
+            var render = new RenderViewModel(scene, _renderSettings, _renderer, _imageExporter);
+
             render.EditSceneRequested += (_, _) => RestoreScene(snapshot);
 
             LogRenderStarted(RenderWidth, RenderHeight, SamplesPerPixel, MaxRecursionDepth);

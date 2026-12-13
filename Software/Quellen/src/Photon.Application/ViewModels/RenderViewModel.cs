@@ -110,12 +110,13 @@ public sealed partial class RenderViewModel : ObservableObject, IDisposable
     public FrameBuffer FrameBuffer => Job.FrameBuffer;
 
     /// <summary>
-    /// Gets the elapsed time for display, as minutes and seconds, or with hours for long renders.
+    /// Gets the elapsed time for display, as minutes, seconds and tenths of a second, or as
+    /// hours, minutes and seconds for long renders.
     /// </summary>
     public string ElapsedText =>
         Elapsed.TotalHours >= 1
             ? Elapsed.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture)
-            : Elapsed.ToString(@"mm\:ss", CultureInfo.InvariantCulture);
+            : Elapsed.ToString(@"mm\:ss\.f", CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Runs the render job and updates the progress every <see cref="RefreshInterval"/>.
