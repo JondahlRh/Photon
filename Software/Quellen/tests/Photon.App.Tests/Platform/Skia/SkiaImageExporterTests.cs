@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------------------
-// Author:        Claude
+// Author:        Claude, XISander
 // AI Assistance: Claude for test fixture implementation
 // -----------------------------------------------------------------------------
 using System.Numerics;
@@ -94,9 +94,9 @@ public sealed class SkiaImageExporterTests : IDisposable
     private static FrameBuffer CreateBuffer(int width, int height)
     {
         var buffer = new FrameBuffer(width, height);
-        for (int y = 0; y < height; y++)
+        for (int index = 0; index < buffer.TileCount; index++)
         {
-            buffer.MarkRowCompleted(y);
+            buffer.MarkTileCompleted(index);
         }
 
         return buffer;

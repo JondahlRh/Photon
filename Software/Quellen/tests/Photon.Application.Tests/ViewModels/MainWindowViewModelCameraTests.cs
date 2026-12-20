@@ -1,11 +1,12 @@
 // -----------------------------------------------------------------------------
-// Author:        ChatGPT Codex
-// AI Assistance: ChatGPT Codex for free camera rotation and render regression tests
+// Author:        ChatGPT Codex; Luca Lengl
+// AI Assistance: ChatGPT Codex for free camera rotation and render regression tests; Claude for Information, Bugs and Warnings
 // -----------------------------------------------------------------------------
 
 using System.Numerics;
 using Photon.Application.Tests.Support;
 using Photon.Application.ViewModels;
+using Photon.Core.Imaging;
 using Photon.Core.Mathematics;
 using Photon.Core.Scenes;
 
@@ -72,14 +73,10 @@ public sealed class MainWindowViewModelCameraTests
             CameraOrientation = Quaternion.Identity,
         };
         await viewModel.LoadModelAsync(model.Path);
-        await viewModel.StartRenderCommand.ExecuteAsync(null);
-        var original = viewModel.RenderResult;
-        Assert.NotNull(original);
+        FrameBuffer original = (await TestRenderers.RenderAndEditSceneAsync(viewModel)).FrameBuffer;
 
         viewModel.RotateCamera(0f, 0f, 90f);
-        await viewModel.StartRenderCommand.ExecuteAsync(null);
-        var rolled = viewModel.RenderResult;
-        Assert.NotNull(rolled);
+        FrameBuffer rolled = (await TestRenderers.RenderAsync(viewModel)).FrameBuffer;
         bool silhouetteChanged = false;
 
         for (int y = 1; y < size - 1; y++)
