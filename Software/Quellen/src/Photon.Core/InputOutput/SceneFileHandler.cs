@@ -205,6 +205,7 @@ public static class SceneFileHandler
         Vector3 right = Vector3.Normalize(Vector3.Cross(vup, backward));
         Vector3 up = Vector3.Cross(backward, right);
         float distance = height * 0.5f / MathF.Tan(fovDegrees * MathF.PI / 360f);
+        Vector3 imageCenter = lookFrom - (distance * backward);
 
         var viewToWorld = new Matrix4x4(
             right.X,
@@ -219,9 +220,9 @@ public static class SceneFileHandler
             backward.Y,
             backward.Z,
             0f,
-            lookFrom.X,
-            lookFrom.Y,
-            lookFrom.Z,
+            imageCenter.X,
+            imageCenter.Y,
+            imageCenter.Z,
             1f
         );
 
@@ -344,8 +345,7 @@ public static class SceneFileHandler
         List<string> warnings
     )
     {
-        WarnUnsupportedFields(obj, location, ["type", "path"], warnings);
-
+        WarnUnsupportedFields(obj, location, ["type", "name", "path", "transform"], warnings);
         string? relativePath = ReadString(obj, "path", location, warnings);
 
         if (relativePath is null)
