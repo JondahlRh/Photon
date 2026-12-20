@@ -47,6 +47,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private Model? _loadedModel;
 
+    /// <summary>The scene most recently imported from a scene file.</summary>
+    private SceneImportResult? _importedScene;
+
     /// <summary>
     /// Gets the collection of editable point lights in the scene.
     /// </summary>
@@ -250,6 +253,51 @@ public sealed partial class MainWindowViewModel : ObservableObject
         catch (Exception exception)
         {
             StatusText = $"Import failed: {exception.Message}";
+            LogLoadingModelException(exception.Message);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Loads a scene file without blocking the UI and logs all warnings.
+    /// </summary>
+    /// <param name="path">The path of the scene.json file.</param>
+    /// <returns>The imported scene with its warnings.</returns>
+    public async Task<SceneImportResult> ImportSceneAsync(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        LogLoadingScenePath(path);
+
+        StatusText = "Loading scene...";
+
+        int width = RenderWidth;
+        int height = RenderHeight;
+
+        try
+        {
+            SceneImportResult result = await Task.Run(() =>
+                SceneFileHandler.Load(path, width, height)
+            );
+
+            _importedScene = result;
+            LoadedModel = result.Scene.Model;
+            ModelPath = path;
+
+            StatusText =
+                $"Loaded scene {Path.GetFileName(path)}: {result.Scene.Model.TriangleCount} triangles, {result.Warnings.Count} warning(s).";
+
+            foreach (string warning in result.Warnings)
+            {
+                LogLoadedModelWarning(warning);
+            }
+
+            LogLoadedModel(path, result.Scene.Model.TriangleCount);
+
+            return result;
+        }
+        catch (Exception exception)
+        {
+            StatusText = $"Loading scene failed: {exception.Message}";
             LogLoadingModelException(exception.Message);
             throw;
         }
@@ -760,6 +808,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Message = "Loaded {path}: {triangleCount} triangles."
     )]
     private partial void LogLoadedModel(string path, int triangleCount);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Loading scene {path}")]
+    private partial void LogLoadingScenePath(string path);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{message}")]
     private partial void LogSimpleMessage(string message);
