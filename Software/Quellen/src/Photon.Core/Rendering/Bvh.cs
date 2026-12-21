@@ -31,32 +31,6 @@ public sealed class Bvh : BvhBase
         Aabb centroidBounds
     )
     {
-        var size = centroidBounds.Size;
-        SplitAxis axis;
-        if (size.X > size.Y && size.X > size.Z)
-        {
-            axis = SplitAxis.X;
-        }
-        else if (size.Y > size.Z)
-        {
-            axis = SplitAxis.Y;
-        }
-        else
-        {
-            axis = SplitAxis.Z;
-        }
-
-        Array.Sort(
-            Primitives,
-            start,
-            count,
-            Comparer<IPrimitive>.Create(
-                (left, right) =>
-                    GetComponent(left.Bounds.Center, axis)
-                        .CompareTo(GetComponent(right.Bounds.Center, axis))
-            )
-        );
-
-        return count / 2;
+        return SplitAtMedian(start, count, centroidBounds);
     }
 }

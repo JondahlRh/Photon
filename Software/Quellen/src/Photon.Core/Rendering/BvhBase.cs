@@ -115,6 +115,44 @@ public abstract class BvhBase : IAccelerationStructure
     }
 
     /// <summary>
+    /// Sorts the specified primitive range along its largest centroid axis and splits it in half.
+    /// </summary>
+    /// <param name="start">The index of the first primitive in the range.</param>
+    /// <param name="count">The number of primitives in the range.</param>
+    /// <param name="centroidBounds">The bounds of primitive centers in the range.</param>
+    /// <returns>The number of primitives assigned to the left partition.</returns>
+    protected int SplitAtMedian(int start, int count, Aabb centroidBounds)
+    {
+        var size = centroidBounds.Size;
+        SplitAxis axis;
+        if (size.X > size.Y && size.X > size.Z)
+        {
+            axis = SplitAxis.X;
+        }
+        else if (size.Y > size.Z)
+        {
+            axis = SplitAxis.Y;
+        }
+        else
+        {
+            axis = SplitAxis.Z;
+        }
+
+        Array.Sort(
+            _primitives,
+            start,
+            count,
+            Comparer<IPrimitive>.Create(
+                (left, right) =>
+                    GetComponent(left.Bounds.Center, axis)
+                        .CompareTo(GetComponent(right.Bounds.Center, axis))
+            )
+        );
+
+        return count / 2;
+    }
+
+    /// <summary>
     /// Computes the primitive bounds and centroid bounds for a range of primitives.
     /// </summary>
     /// <param name="start">The index of the first primitive in the range.</param>

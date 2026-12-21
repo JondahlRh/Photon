@@ -204,41 +204,4 @@ public sealed class SurfaceAreaHeuristicBvh : BvhBase
         return Math.Clamp((int)(normalizedPosition * BinCount), 0, BinCount - 1);
     }
 
-    /// <summary>
-    /// Calculates the median split on the axis with the largest centroid extent.
-    /// </summary>
-    /// <param name="start">The index of the first primitive in the range.</param>
-    /// <param name="count">The number of primitives in the range.</param>
-    /// <param name="centroidBounds">The bounds of primitive centers in the range.</param>
-    /// <returns>The number of primitives assigned to the left child.</returns>
-    private int SplitAtMedian(int start, int count, Aabb centroidBounds)
-    {
-        var size = centroidBounds.Size;
-        SplitAxis axis;
-        if (size.X > size.Y && size.X > size.Z)
-        {
-            axis = SplitAxis.X;
-        }
-        else if (size.Y > size.Z)
-        {
-            axis = SplitAxis.Y;
-        }
-        else
-        {
-            axis = SplitAxis.Z;
-        }
-
-        Array.Sort(
-            Primitives,
-            start,
-            count,
-            Comparer<IPrimitive>.Create(
-                (left, right) =>
-                    GetComponent(left.Bounds.Center, axis)
-                        .CompareTo(GetComponent(right.Bounds.Center, axis))
-            )
-        );
-
-        return count / 2;
-    }
 }
