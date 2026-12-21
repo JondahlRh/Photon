@@ -29,10 +29,7 @@ internal static partial class Program
         AccelerationStructures:
         [
             new("BVH", AccelerationStructureFactory.CreateBvh),
-            new(
-                "BVH SAH 16",
-                scene => AccelerationStructureFactory.CreateSurfaceAreaHeuristicBvh(scene, 16)
-            ),
+            new("BVH SAH", AccelerationStructureFactory.CreateSurfaceAreaHeuristicBvh),
             // Brute force tests every triangle for every ray, so large models would take hours.
             new("Brute Force", AccelerationStructureFactory.CreateBruteForce, 10_000),
         ],

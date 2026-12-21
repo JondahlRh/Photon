@@ -76,7 +76,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private PointLight[] _previewLights = Array.Empty<PointLight>();
 
     /// <summary>The renderer used to generate images.</summary>
-    private readonly RayTracer _renderer = new RayTracer(AccelerationStructureFactory.CreateBvh);
+    private readonly RayTracer _renderer = new RayTracer(AccelerationStructureFactory.CreateSurfaceAreaHeuristicBvh);
 
     /// <summary>
     /// The settings for every render. One core stays free, because the timer that refreshes the
