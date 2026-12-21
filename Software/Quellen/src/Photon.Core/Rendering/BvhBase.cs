@@ -98,6 +98,23 @@ public abstract class BvhBase : IAccelerationStructure
     }
 
     /// <summary>
+    /// Gets the coordinate of the specified vector along the given axis.
+    /// </summary>
+    /// <param name="value">The vector whose component is read.</param>
+    /// <param name="axis">The coordinate axis.</param>
+    /// <returns>The vector component for the axis.</returns>
+    protected static float GetComponent(Vector3 value, SplitAxis axis)
+    {
+        return axis switch
+        {
+            SplitAxis.X => value.X,
+            SplitAxis.Y => value.Y,
+            SplitAxis.Z => value.Z,
+            _ => throw new InvalidOperationException("Unknown BVH split axis."),
+        };
+    }
+
+    /// <summary>
     /// Computes the primitive bounds and centroid bounds for a range of primitives.
     /// </summary>
     /// <param name="start">The index of the first primitive in the range.</param>
@@ -123,9 +140,15 @@ public abstract class BvhBase : IAccelerationStructure
     /// </summary>
     /// <param name="start">The index of the first primitive in the range.</param>
     /// <param name="count">The number of primitives in the range.</param>
+    /// <param name="parentBounds">The bounds of all primitives in the range.</param>
     /// <param name="centroidBounds">The bounds of the primitive centers in the range.</param>
     /// <returns>The number of primitives assigned to the left child.</returns>
-    protected abstract int SplitPrimitives(int start, int count, Aabb centroidBounds);
+    protected abstract int SplitPrimitives(
+        int start,
+        int count,
+        Aabb parentBounds,
+        Aabb centroidBounds
+    );
 
     /// <summary>
     /// Builds a node for the specified primitive range.
@@ -144,7 +167,7 @@ public abstract class BvhBase : IAccelerationStructure
             return nodes.Count - 1;
         }
 
-        var leftCount = SplitPrimitives(start, count, centroidBounds);
+        var leftCount = SplitPrimitives(start, count, bounds, centroidBounds);
         if (leftCount <= 0 || leftCount >= count)
         {
             throw new InvalidOperationException("A BVH split must produce two non-empty ranges.");

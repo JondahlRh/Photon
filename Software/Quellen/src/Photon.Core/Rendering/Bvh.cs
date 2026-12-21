@@ -24,7 +24,12 @@ public sealed class Bvh : BvhBase
     }
 
     /// <inheritdoc/>
-    protected override int SplitPrimitives(int start, int count, Aabb centroidBounds)
+    protected override int SplitPrimitives(
+        int start,
+        int count,
+        Aabb parentBounds,
+        Aabb centroidBounds
+    )
     {
         var size = centroidBounds.Size;
         SplitAxis axis;
@@ -47,15 +52,8 @@ public sealed class Bvh : BvhBase
             count,
             Comparer<IPrimitive>.Create(
                 (left, right) =>
-                {
-                    return axis switch
-                    {
-                        SplitAxis.X => left.Bounds.Center.X.CompareTo(right.Bounds.Center.X),
-                        SplitAxis.Y => left.Bounds.Center.Y.CompareTo(right.Bounds.Center.Y),
-                        SplitAxis.Z => left.Bounds.Center.Z.CompareTo(right.Bounds.Center.Z),
-                        _ => throw new InvalidOperationException("Unknown BVH split axis."),
-                    };
-                }
+                    GetComponent(left.Bounds.Center, axis)
+                        .CompareTo(GetComponent(right.Bounds.Center, axis))
             )
         );
 
