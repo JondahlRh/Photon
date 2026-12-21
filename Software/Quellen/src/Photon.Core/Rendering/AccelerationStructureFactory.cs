@@ -45,10 +45,14 @@ public class AccelerationStructureFactory
     /// Creates a surface-area-heuristic BVH acceleration structure for the specified scene.
     /// </summary>
     /// <param name="scene">The scene whose primitives are used by the acceleration structure.</param>
+    /// <param name="binCount">The number of bins used to evaluate splits; must be at least 2. Defaults to 12.</param>
     /// <returns>A surface-area-heuristic BVH acceleration structure.</returns>
-    public static IAccelerationStructure CreateSurfaceAreaHeuristicBvh(Scene scene)
+    public static IAccelerationStructure CreateSurfaceAreaHeuristicBvh(
+        Scene scene,
+        int binCount = 16
+    )
     {
         ArgumentNullException.ThrowIfNull(scene);
-        return new SurfaceAreaHeuristicBvh(scene);
+        return new SurfaceAreaHeuristicBvh(scene, binCount);
     }
 }

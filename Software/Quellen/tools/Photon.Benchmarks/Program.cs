@@ -14,7 +14,7 @@ internal static partial class Program
 {
     /// <summary>
     /// Configuration describing the benchmark resolution, repetitions, scenes, acceleration
-    /// structures and tilings.
+    /// structures and tilings. SAH variants use injected bin counts for side-by-side comparison.
     /// </summary>
     private static readonly BenchmarkConfiguration _benchmarkConfiguration = new(
         ImageWidth: 1920,
@@ -25,22 +25,43 @@ internal static partial class Program
             new("Cube on plane", "examples/cube-on-plane.obj"),
             new("Rocket", "examples/rocket.obj"),
             new("Shuttle", "examples/shuttle.obj"),
+            new("Shuttle", "examples/ferrariF50.obj"),
         ],
         AccelerationStructures:
         [
             new("BVH", AccelerationStructureFactory.CreateBvh),
+            new(
+                "BVH SAH 4",
+                scene => AccelerationStructureFactory.CreateSurfaceAreaHeuristicBvh(scene, 4)
+            ),
+            new(
+                "BVH SAH 8",
+                scene => AccelerationStructureFactory.CreateSurfaceAreaHeuristicBvh(scene, 8)
+            ),
+            new(
+                "BVH SAH 12",
+                scene => AccelerationStructureFactory.CreateSurfaceAreaHeuristicBvh(scene, 12)
+            ),
+            new(
+                "BVH SAH 16",
+                scene => AccelerationStructureFactory.CreateSurfaceAreaHeuristicBvh(scene, 16)
+            ),
+            new(
+                "BVH SAH 32",
+                scene => AccelerationStructureFactory.CreateSurfaceAreaHeuristicBvh(scene, 32)
+            ),
             // Brute force tests every triangle for every ray, so large models would take hours.
-            new("Brute Force", AccelerationStructureFactory.CreateBruteForce, 10_000),
+            // new("Brute Force", AccelerationStructureFactory.CreateBruteForce, 10_000),
         ],
         Tilings:
         [
             // A tile as wide as the image and one pixel high is one row, as before tiles.
-            new("Rows", int.MaxValue, 1),
-            new("Tiles 8x8", 8, 8),
+            // new("Rows", int.MaxValue, 1),
+            // new("Tiles 8x8", 8, 8),
             new("Tiles 16x16", 16, 16),
-            new("Tiles 32x32", 32, 32),
-            new("Tiles 64x64", 64, 64),
-            new("Tiles 128x128", 128, 128),
+            // new("Tiles 32x32", 32, 32),
+            // new("Tiles 64x64", 64, 64),
+            // new("Tiles 128x128", 128, 128),
         ]
     );
 

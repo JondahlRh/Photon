@@ -16,7 +16,7 @@ public sealed class SurfaceAreaHeuristicBvh : BvhBase
     /// <summary>
     /// The number of bins used to evaluate candidate split positions.
     /// </summary>
-    private const int BinCount = 12;
+    private readonly int _binCount;
 
     /// <summary>
     /// Stores the primitive count and combined bounds for a group of primitive centers.
@@ -38,9 +38,14 @@ public sealed class SurfaceAreaHeuristicBvh : BvhBase
     /// Initializes a new surface-area heuristic bounding volume hierarchy for the scene.
     /// </summary>
     /// <param name="scene">The scene whose objects are queried.</param>
-    public SurfaceAreaHeuristicBvh(Scene scene)
+    /// <param name="binCount">The number of bins used to evaluate candidate split positions; must be at least 2.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="binCount"/> is less than 2.</exception>
+    public SurfaceAreaHeuristicBvh(Scene scene, int binCount)
         : base(scene)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(binCount, 2);
+
+        _binCount = binCount;
         Build();
     }
 
@@ -80,8 +85,8 @@ public sealed class SurfaceAreaHeuristicBvh : BvhBase
                 continue;
             }
 
-            var bins = new Bin[BinCount];
-            for (int binIndex = 0; binIndex < BinCount; binIndex++)
+            var bins = new Bin[_binCount];
+            for (int binIndex = 0; binIndex < _binCount; binIndex++)
             {
                 bins[binIndex].Bounds = Aabb.Empty;
             }
@@ -100,11 +105,11 @@ public sealed class SurfaceAreaHeuristicBvh : BvhBase
 
             // Precompute right-side bounds and counts so each split candidate can be evaluated
             // in constant time instead of rescanning all bins to its right.
-            var suffixBounds = new Aabb[BinCount];
-            var suffixCounts = new int[BinCount];
+            var suffixBounds = new Aabb[_binCount];
+            var suffixCounts = new int[_binCount];
             var rightBounds = Aabb.Empty;
             var rightCount = 0;
-            for (int binIndex = BinCount - 1; binIndex >= 0; binIndex--)
+            for (int binIndex = _binCount - 1; binIndex >= 0; binIndex--)
             {
                 rightBounds = rightBounds.Include(bins[binIndex].Bounds);
                 rightCount += bins[binIndex].PrimitiveCount;
@@ -116,7 +121,7 @@ public sealed class SurfaceAreaHeuristicBvh : BvhBase
             // the precomputed right suffix.
             var leftBounds = Aabb.Empty;
             var leftCount = 0;
-            for (int splitBin = 0; splitBin < BinCount - 1; splitBin++)
+            for (int splitBin = 0; splitBin < _binCount - 1; splitBin++)
             {
                 leftBounds = leftBounds.Include(bins[splitBin].Bounds);
                 leftCount += bins[splitBin].PrimitiveCount;
@@ -198,10 +203,9 @@ public sealed class SurfaceAreaHeuristicBvh : BvhBase
     /// <param name="centroidMin">The minimum centroid coordinate on the axis.</param>
     /// <param name="centroidExtent">The centroid range on the axis.</param>
     /// <returns>The index of the bin containing the centroid.</returns>
-    private static int GetBinIndex(float centroid, float centroidMin, float centroidExtent)
+    private int GetBinIndex(float centroid, float centroidMin, float centroidExtent)
     {
         var normalizedPosition = (centroid - centroidMin) / centroidExtent;
-        return Math.Clamp((int)(normalizedPosition * BinCount), 0, BinCount - 1);
+        return Math.Clamp((int)(normalizedPosition * _binCount), 0, _binCount - 1);
     }
-
 }

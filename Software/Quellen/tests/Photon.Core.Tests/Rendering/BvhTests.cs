@@ -96,7 +96,8 @@ public sealed class BvhTests
                 CreateTriangle(-6f, Vector3.UnitZ),
                 CreateTriangle(-8f, Vector3.UnitZ),
                 CreateTriangle(-10f, Vector3.UnitZ)
-            )
+            ),
+            16
         );
         var ray = new Ray(new Vector3(0f, 0f, 10f), -Vector3.UnitZ);
 
@@ -127,7 +128,7 @@ public sealed class BvhTests
             CreateTriangleAt(-6f, 6f, -14f),
             CreateTriangleAt(6f, -6f, -16f)
         );
-        var sah = new SurfaceAreaHeuristicBvh(scene);
+        var sah = new SurfaceAreaHeuristicBvh(scene, 16);
         var bruteForce = new BruteForceAccelerationStructure(scene.Model.Primitives);
         Ray[] rays =
         [
@@ -183,7 +184,8 @@ public sealed class BvhTests
                 CreateTriangle(-5f, Vector3.UnitZ),
                 CreateTriangle(-5f, Vector3.UnitZ),
                 CreateTriangle(-5f, Vector3.UnitZ)
-            )
+            ),
+            16
         );
         var ray = new Ray(new Vector3(0f, 0f, 10f), -Vector3.UnitZ);
 
@@ -196,6 +198,21 @@ public sealed class BvhTests
 
         Assert.True(foundHit);
         Assert.True(FloatComparison.NearlyEqual(15f, hit.Distance));
+    }
+
+    /// <summary>
+    /// Checks that bin counts below two are rejected.
+    /// </summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void SurfaceAreaHeuristicRejectsInvalidBinCounts(int binCount)
+    {
+        var scene = CreateScene(CreateTriangle(-5f, Vector3.UnitZ));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new SurfaceAreaHeuristicBvh(scene, binCount)
+        );
     }
 
     /// <summary>
