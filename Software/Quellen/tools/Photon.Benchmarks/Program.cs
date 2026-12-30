@@ -14,7 +14,7 @@ internal static partial class Program
 {
     /// <summary>
     /// Configuration describing the benchmark resolution, repetitions, scenes, acceleration
-    /// structures and tilings.
+    /// structures and tilings. SAH variants use injected bin counts for side-by-side comparison.
     /// </summary>
     private static readonly BenchmarkConfiguration _benchmarkConfiguration = new(
         ImageWidth: 1920,
@@ -29,18 +29,14 @@ internal static partial class Program
         AccelerationStructures:
         [
             new("BVH", AccelerationStructureFactory.CreateBvh),
+            new("BVH SAH", AccelerationStructureFactory.CreateSurfaceAreaHeuristicBvh),
             // Brute force tests every triangle for every ray, so large models would take hours.
             new("Brute Force", AccelerationStructureFactory.CreateBruteForce, 10_000),
         ],
         Tilings:
         [
             // A tile as wide as the image and one pixel high is one row, as before tiles.
-            new("Rows", int.MaxValue, 1),
-            new("Tiles 8x8", 8, 8),
             new("Tiles 16x16", 16, 16),
-            new("Tiles 32x32", 32, 32),
-            new("Tiles 64x64", 64, 64),
-            new("Tiles 128x128", 128, 128),
         ]
     );
 
