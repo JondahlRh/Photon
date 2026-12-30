@@ -1,6 +1,6 @@
 // -----------------------------------------------------------------------------
-// Author:        MJZgh
-// AI Assistance: Claude for Test Setup; ChatGPT Codex for real render workflow tests
+// Author:        MJZgh, Luca Lengl
+// AI Assistance: Claude for Test Setup, Warning, Bugs and Information; ChatGPT Codex for real render workflow tests
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.Logging;
@@ -18,12 +18,10 @@ public sealed class MainWindowViewModelTests
         var viewModel = new MainWindowViewModel { RenderWidth = 16, RenderHeight = 16 };
         await viewModel.LoadModelAsync(model.Path);
 
-        await viewModel.StartRenderCommand.ExecuteAsync(null);
+        RenderViewModel render = await TestRenderers.RenderAsync(viewModel);
 
-        Assert.Equal("Render finished.", viewModel.StatusText);
-        Assert.NotNull(viewModel.RenderResult);
-        Assert.True(viewModel.RenderResult.IsComplete);
-        Assert.True(viewModel.HasRenderResult);
+        Assert.Equal($"Render of {Path.GetFileName(model.Path)} finished.", viewModel.StatusText);
+        Assert.True(render.FrameBuffer.IsComplete);
     }
 
     [Fact]
@@ -36,7 +34,6 @@ public sealed class MainWindowViewModelTests
 
         await viewModel.StartRenderCommand.ExecuteAsync(null);
 
-        Assert.True(viewModel.HasRenderResult);
         Assert.Contains(logger.Messages, message => message.Contains("Render started"));
     }
 
@@ -48,9 +45,7 @@ public sealed class MainWindowViewModelTests
         var viewModel = new MainWindowViewModel(logger) { RenderWidth = 0, RenderHeight = 16 };
         await viewModel.LoadModelAsync(model.Path);
 
-        await viewModel.StartRenderCommand.ExecuteAsync(null);
-
-        Assert.False(viewModel.HasRenderResult);
+        Assert.Null(await TestRenderers.StartRenderAsync(viewModel));
         Assert.Contains(logger.Messages, message => message.Contains("Rendering failed."));
     }
 

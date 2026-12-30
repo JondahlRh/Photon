@@ -55,7 +55,7 @@ public sealed class ReferenceImageTests
         var scene = new Scene(model, lighting, camera);
         var target = new FrameBuffer(Width, Height);
 
-        new RayTracer().Render(
+        new RayTracer(AccelerationStructureFactory.CreateBvh).Render(
             scene,
             new RenderSettings(_background),
             target,

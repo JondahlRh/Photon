@@ -1,7 +1,11 @@
 // -----------------------------------------------------------------------------
 // Author:        BrackyDayn
-// AI Assistance: ChatGpt for summary, exceptions and intigration; ChatGPT Codex for automatic model framing
+// AI Assistance: ChatGPT for help with summaries, exceptions, and integration; ChatGPT Codex for help with model framing, lights, and markers.
 // -----------------------------------------------------------------------------
+// Reference (vertex buffers and drawing): https://opentk.net/learn/chapter1/2-hello-triangle.html
+// Reference (projection and clipping): https://opentk.net/learn/chapter1/8-coordinate-systems.html
+// Reference (multiple-light uniforms): https://learnopengl.com/Lighting/Multiple-lights
+
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -55,12 +59,34 @@ internal sealed class TriangleRenderer
     private int _viewProjectionLocation;
 
     /// <summary>
-    /// Location of the light position uniform.
+    /// The maximum number of point lights supported by the preview shader.
     /// </summary>
-    private int _lightPositionLocation;
+    private const int MaxLights = 16;
 
-    /// <summary>The location of the light intensity uniform.</summary>
-    private int _lightIntensityLocation;
+    /// <summary>
+    /// The location of the active light count uniform.
+    /// </summary>
+    private int _lightCountLocation;
+
+    /// <summary>
+    /// The uniform locations of the point-light positions.
+    /// </summary>
+    private readonly int[] _lightPositionLocations = new int[MaxLights];
+
+    /// <summary>
+    /// The uniform locations of the point-light RGB intensities.
+    /// </summary>
+    private readonly int[] _lightIntensityLocations = new int[MaxLights];
+
+    /// <summary>
+    /// The uniform location controlling whether light markers are being drawn.
+    /// </summary>
+    private int _drawLightMarkersLocation;
+
+    /// <summary>
+    /// Draws the preview spheres representing point lights.
+    /// </summary>
+    private readonly LightMarkerRenderer _lightMarkers = new();
 
     /// <summary>
     /// Initializes GPU resources without loading a model.
@@ -72,11 +98,24 @@ internal sealed class TriangleRenderer
         {
             _shaderProgram = CreateShaderProgram(isOpenGlEs);
 
+            _drawLightMarkersLocation = GL.GetUniformLocation(_shaderProgram, "drawLightMarkers");
+
             _viewProjectionLocation = GL.GetUniformLocation(_shaderProgram, "viewProjection");
 
-            _lightPositionLocation = GL.GetUniformLocation(_shaderProgram, "lightPosition");
+            _lightCountLocation = GL.GetUniformLocation(_shaderProgram, "lightCount");
 
-            _lightIntensityLocation = GL.GetUniformLocation(_shaderProgram, "lightIntensity");
+            for (int i = 0; i < MaxLights; i++)
+            {
+                _lightPositionLocations[i] = GL.GetUniformLocation(
+                    _shaderProgram,
+                    $"lightPositions[{i}]"
+                );
+
+                _lightIntensityLocations[i] = GL.GetUniformLocation(
+                    _shaderProgram,
+                    $"lightIntensities[{i}]"
+                );
+            }
 
             _vao = GL.GenVertexArray();
             GL.BindVertexArray(_vao);
@@ -111,6 +150,8 @@ internal sealed class TriangleRenderer
 
             GL.BindVertexArray(0);
             GL.BindBuffer(BufferTarget.ArrayBuffer, 0);
+
+            _lightMarkers.Initialize();
         }
         catch
         {
@@ -205,21 +246,23 @@ internal sealed class TriangleRenderer
     }
 
     /// <summary>
-    /// Renders the model into the specified framebuffer.
+    /// Renders the model into the specified framebuffer using the given lights.
+    /// </summary>
     /// <param name="framebuffer">Avalonia's framebuffer.</param>
     /// <param name="width">Viewport width in physical pixels.</param>
     /// <param name="height">Viewport height in physical pixels.</param>
     /// <param name="orientation">The camera rotation.</param>
     /// <param name="zoom">The camera zoom factor.</param>
-    /// <param name="light">The active point light, or null for ambient lighting only.</param>
-    /// </summary>
+    /// <param name="lights">
+    /// The active point lights. An empty collection uses ambient lighting only.
+    /// </param>
     public void Render(
         int framebuffer,
         int width,
         int height,
         Quaternion orientation,
         float zoom,
-        PointLight? light
+        IReadOnlyList<PointLight> lights
     )
     {
         GL.BindFramebuffer(FramebufferTarget.Framebuffer, framebuffer);
@@ -246,12 +289,31 @@ internal sealed class TriangleRenderer
         Matrix4x4 view = Matrix4x4.CreateLookAt(camera.Position, _modelBounds.Center, camera.Up);
         float radius = MathF.Max(0.01f, _modelBounds.Size.Length() * 0.5f);
         float distance = Vector3.Distance(camera.Position, _modelBounds.Center);
+        float markerRadius = radius * 0.03f;
+
+        float minimumNear = radius * 0.001f;
+        float nearPlane = MathF.Max(minimumNear, distance - 1.1f * radius);
+        float farPlane = distance + 1.1f * radius;
+
+        foreach (PointLight light in lights)
+        {
+            float depth = -Vector3.Transform(light.Position, view).Z;
+            float extent = markerRadius * 1.1f;
+
+            if (depth + extent <= minimumNear)
+            {
+                continue;
+            }
+
+            nearPlane = MathF.Min(nearPlane, MathF.Max(minimumNear, depth - extent));
+            farPlane = MathF.Max(farPlane, depth + extent);
+        }
 
         Matrix4x4 projection = Matrix4x4.CreatePerspectiveFieldOfView(
             MathF.PI / 3.0f,
             (float)width / height,
-            MathF.Max(radius * 0.001f, distance - (1.1f * radius)),
-            distance + (1.1f * radius)
+            nearPlane,
+            farPlane
         );
 
         // System.Numerics applies the view transform before the projection.
@@ -279,18 +341,29 @@ internal sealed class TriangleRenderer
 
         GL.UseProgram(_shaderProgram);
 
+        GL.Uniform1(_drawLightMarkersLocation, 0);
+
         // OpenGL reads these values as the transpose needed by GLSL's
         // column-vector multiplication.
         GL.UniformMatrix4(_viewProjectionLocation, 1, false, matrixValues);
 
-        Vector3 lightPosition = light?.Position ?? Vector3.Zero;
-        Vector3 lightintensity = light?.Intensity ?? Vector3.Zero;
+        GL.Uniform1(_lightCountLocation, lights.Count);
 
-        GL.Uniform3(_lightPositionLocation, lightPosition.X, lightPosition.Y, lightPosition.Z);
-        GL.Uniform3(_lightIntensityLocation, lightintensity.X, lightintensity.Y, lightintensity.Z);
+        for (int i = 0; i < lights.Count; i++)
+        {
+            Vector3 position = lights[i].Position;
+            Vector3 intensity = lights[i].Intensity;
+
+            GL.Uniform3(_lightPositionLocations[i], position.X, position.Y, position.Z);
+            GL.Uniform3(_lightIntensityLocations[i], intensity.X, intensity.Y, intensity.Z);
+        }
 
         GL.BindVertexArray(_vao);
         GL.DrawArrays(PrimitiveType.Triangles, 0, _vertexCount);
+
+        GL.Uniform1(_drawLightMarkersLocation, 1);
+        _lightMarkers.Render(lights, markerRadius);
+        GL.Uniform1(_drawLightMarkersLocation, 0);
 
         GL.BindVertexArray(0);
         GL.UseProgram(0);
@@ -302,6 +375,8 @@ internal sealed class TriangleRenderer
     /// </summary>
     public void Deinitialize()
     {
+        _lightMarkers.Deinitialize();
+
         if (_vao != 0)
         {
             GL.DeleteVertexArray(_vao);

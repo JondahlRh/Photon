@@ -1,13 +1,18 @@
 // -----------------------------------------------------------------------------
-// Author:        BrackyDayn, Florian Hipp, MJZgh
-// AI Assistance: ChatGpt for Triangle coordiantes, Summary and Exeptions; Claude for logging documentation; ChatGPT Codex for merge conflict resolution and free camera rotation; inspiration from https://docs.avaloniaui.net/docs/how-to/mvvm-how-to
+// Author:        BrackyDayn, Florian Hipp, MJZgh, Luca Lengl
+// AI Assistance: ChatGpt for Triangle coordiantes, Summary and Exeptions; Claude for logging documentation; ChatGPT Codex for merge conflict resolution and free camera rotation
 // -----------------------------------------------------------------------------
+// Inspiration (MVVM and commands): https://docs.avaloniaui.net/docs/how-to/mvvm-how-to
+// Reference (camera rotation): https://learn.microsoft.com/en-us/dotnet/api/system.numerics.quaternion.createfromrotationmatrix?view=net-10.0
+// Reference (camera-relative movement): https://learn.microsoft.com/en-us/dotnet/api/system.numerics.vector3.transform?view=net-10.0
+
 using System;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -38,31 +43,55 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public MainWindowViewModel()
         : this(null) { }
 
-    /// <summary>
-    /// The model most recently imported successfully.
-    /// </summary>
+    /// <summary>The model most recently imported, or <c>null</c> if the editor is empty.</summary>
+    [ObservableProperty]
     private Model? _loadedModel;
 
-    /// <summary>The point light currently being edited.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasLight))]
-    private LightViewModel? _light;
+    /// <summary>
+    /// Gets the collection of editable point lights in the scene.
+    /// </summary>
+    public ObservableCollection<LightViewModel> Lights { get; } = new();
 
     /// <summary>
-    /// Gets whether a point light has been added.
+    /// The point light currently selected for editing.
     /// </summary>
-    public bool HasLight => Light is not null;
-
-    /// <summary>The latest valid point light for the preview.</summary>
     [ObservableProperty]
-    private PointLight? _previewLight;
+    [NotifyPropertyChangedFor(nameof(HasSelectedLight))]
+    private LightViewModel? _selectedLight;
+
+    /// <summary>
+    /// Gets whether a point light is selected for editing.
+    /// </summary>
+    public bool HasSelectedLight => SelectedLight is not null;
+
+    /// <summary>
+    /// Gets whether the scene contains at least one point light.
+    /// </summary>
+    public bool HasLights => Lights.Count > 0;
+
+    /// <summary>
+    /// The latest valid point-light snapshots used by the preview.
+    /// </summary>
+    [ObservableProperty]
+    private PointLight[] _previewLights = Array.Empty<PointLight>();
 
     /// <summary>The renderer used to generate images.</summary>
-    private readonly RayTracer _renderer = new RayTracer();
+    private readonly RayTracer _renderer = new RayTracer(AccelerationStructureFactory.CreateBvh);
 
-    /// <summary>The most recent completed render.</summary>
-    [ObservableProperty]
-    private FrameBuffer? _renderResult;
+    /// <summary>
+    /// The settings for every render. One core stays free, because the timer that refreshes the
+    /// render window runs on the thread pool and would otherwise wait until the render ends.
+    /// </summary>
+    private readonly RenderSettings _renderSettings = RenderSettings.Default with
+    {
+        MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1),
+    };
+
+    /// <summary>
+    /// Raised when a render starts, so the view can show it in its own window while it runs.
+    /// The receiver owns the render and disposes it when it is no longer shown.
+    /// </summary>
+    public event EventHandler<RenderViewModel>? RenderStarted;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MainWindowViewModel"/> class.
@@ -180,18 +209,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private string _statusText = "Ready";
 
-    /// <summary>Render Progress</summary>
-    [ObservableProperty]
-    private double _progressPercent;
-
-    /// <summary>True wenn die Render-Ansicht angezeigt wird</summary>
-    [ObservableProperty]
-    private bool _isResultVisible;
-
-    /// <summary>True sobald ein Renderergebnis existiert</summary>
-    [ObservableProperty]
-    private bool _hasRenderResult;
-
     /// <summary>
     /// Path of the model most recently imported successfully.
     /// </summary>
@@ -215,7 +232,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             ImportResult result = await Task.Run(() => ObjMtlImporter.Load(path));
             Model model = result.Model;
 
-            _loadedModel = model;
+            LoadedModel = model;
             UpdateCameraFields();
 
             ModelPath = path;
@@ -245,7 +262,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private Scene CreateRenderScene()
     {
         Model model =
-            _loadedModel ?? throw new InvalidOperationException("Import model before rendering");
+            LoadedModel ?? throw new InvalidOperationException("Import model before rendering");
 
         var camera = Camera.FrameBounds(
             model.Bounds,
@@ -255,57 +272,130 @@ public sealed partial class MainWindowViewModel : ObservableObject
             (float)CameraZoom
         );
 
-        PointLight? light = PreviewLight;
-        ILightSource[] lights = light is null
-            ? Array.Empty<ILightSource>()
-            : new ILightSource[] { light };
-
+        var lights = Lights.Select(light => light.ToPointLight()).ToArray();
         var lighting = new Lighting(new Vector3(0.15f), lights);
 
         return new Scene(model, lighting, camera);
     }
 
-    /// <summary>Renders the imported model without blocking the UI.</summary>
-    [RelayCommand]
+    /// <summary>
+    /// Captures the current editor state with copies of all lights.
+    /// </summary>
+    /// <returns>The captured scene.</returns>
+    /// <exception cref="InvalidOperationException">Thrown if no model is loaded.</exception>
+    public SceneSnapshot CreateSceneSnapshot()
+    {
+        Model model = LoadedModel ?? throw new InvalidOperationException("Import a model first.");
+
+        return new SceneSnapshot(
+            model,
+            ModelPath,
+            CameraOrientation,
+            CameraZoom,
+            RenderWidth,
+            RenderHeight,
+            Lights.Select(light => light.Clone()).ToArray()
+        );
+    }
+
+    /// <summary>
+    /// Loads a captured scene back into the editor. The lights are copied again, so the
+    /// snapshot can be restored several times.
+    /// </summary>
+    /// <param name="snapshot">The scene to edit again.</param>
+    public void RestoreScene(SceneSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
+        ClearScene();
+
+        RenderWidth = snapshot.RenderWidth;
+        RenderHeight = snapshot.RenderHeight;
+        LoadedModel = snapshot.Model;
+        ModelPath = snapshot.ModelPath;
+        CameraZoom = snapshot.CameraZoom;
+        CameraOrientation = snapshot.CameraOrientation;
+
+        foreach (LightViewModel saved in snapshot.Lights)
+        {
+            LightViewModel light = saved.Clone();
+            light.PropertyChanged += LightPropertyChanged;
+            Lights.Add(light);
+        }
+
+        SelectedLight = Lights.FirstOrDefault();
+        OnPropertyChanged(nameof(HasLights));
+        UpdatePreviewLights();
+        UpdateCameraFields();
+        StatusText = $"Editing {Path.GetFileName(snapshot.ModelPath)}.";
+    }
+
+    /// <summary>
+    /// Removes the model and all lights, so a new scene can be built.
+    /// </summary>
+    private void ClearScene()
+    {
+        foreach (LightViewModel light in Lights)
+        {
+            light.PropertyChanged -= LightPropertyChanged;
+        }
+
+        Lights.Clear();
+        SelectedLight = null;
+        OnPropertyChanged(nameof(HasLights));
+        PreviewLights = Array.Empty<PointLight>();
+        LoadedModel = null;
+        ModelPath = string.Empty;
+        ResetCamera();
+    }
+
+    /// <summary>
+    /// Starts a render of the current scene and clears the editor for the next scene. Several
+    /// renders can run at the same time.
+    /// </summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task StartRenderAsync()
     {
-        if (_loadedModel is null)
+        if (LoadedModel is null)
         {
             StatusText = "Import a model before rendering.";
             return;
         }
 
-        HasRenderResult = false;
-        IsResultVisible = false;
-        ProgressPercent = 0;
         StatusText = "Rendering...";
         LogSimpleMessage("Rendering...");
 
         try
         {
             Scene scene = CreateRenderScene();
-            var target = new FrameBuffer(scene.Camera.Width, scene.Camera.Height);
+            SceneSnapshot snapshot = CreateSceneSnapshot();
+            var render = new RenderViewModel(scene, _renderSettings, _renderer, _imageExporter);
+
+            render.EditSceneRequested += (_, _) => RestoreScene(snapshot);
 
             LogRenderStarted(RenderWidth, RenderHeight, SamplesPerPixel, MaxRecursionDepth);
+            RenderStarted?.Invoke(this, render);
 
-            RenderStatistics statistics = await Task.Run(() =>
-                _renderer.Render(scene, RenderSettings.Default, target, CancellationToken.None)
-            );
+            ClearScene();
+            StatusText = "Render started. Import the next model.";
 
-            RenderResult = target;
-            ProgressPercent = 100;
-            HasRenderResult = true;
-            IsResultVisible = true;
-            StatusText = "Render finished.";
+            RenderStatistics statistics = await render.RunAsync();
+
+            StatusText = $"Render of {Path.GetFileName(snapshot.ModelPath)} finished.";
             LogSimpleMessage("Render finished.");
             LogRenderStatistics(
                 statistics.Width,
                 statistics.Height,
                 statistics.TriangleCount,
-                statistics.BvhBuildTime.TotalMilliseconds,
+                statistics.AccelerationStructureBuildTime.TotalMilliseconds,
                 statistics.RenderTime.TotalMilliseconds,
                 statistics.RaysPerSecond
             );
+        }
+        catch (OperationCanceledException)
+        {
+            StatusText = "Render cancelled.";
+            LogSimpleMessage("Render cancelled.");
         }
         catch (Exception exception)
             when (exception is ArgumentException or InvalidOperationException or OverflowException)
@@ -335,10 +425,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         CameraOrientation = Quaternion.Normalize(CameraOrientation * change);
     }
 
-    /// <summary>Switches from the result view back to the scene editor.</summary>
-    [RelayCommand]
-    private void EditScene() => IsResultVisible = false;
-
     /// <summary>
     /// Restores the initial camera orientation.
     /// </summary>
@@ -358,30 +444,43 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void AddLight()
     {
-        if (_loadedModel is null)
+        if (LoadedModel is null)
         {
             StatusText = "Import a model before adding a light.";
             return;
         }
 
-        if (HasLight)
+        if (Lights.Count >= 16)
         {
+            StatusText = "A maximum of 16 point lights is supported.";
             return;
         }
 
-        float radius = MathF.Max(0.01f, _loadedModel.Bounds.Size.Length() * 0.5f);
+        var camera = Camera.FrameBounds(
+            LoadedModel.Bounds,
+            RenderWidth,
+            RenderHeight,
+            CameraOrientation,
+            (float)CameraZoom
+        );
 
-        Vector3 offset = Vector3.Transform(new Vector3(0.6f, 0.6f, 1f) * radius, CameraOrientation);
+        Vector3 position = Vector3.Lerp(camera.Position, LoadedModel.Bounds.Center, 0.5f);
 
-        Vector3 position = _loadedModel.Bounds.Center + offset;
-
-        Light = new LightViewModel
+        var light = new LightViewModel
         {
+            Name = $"Light {Lights.Count + 1}",
             PositionX = position.X,
             PositionY = position.Y,
             PositionZ = position.Z,
             Intensity = 1f,
         };
+
+        light.PropertyChanged += LightPropertyChanged;
+        Lights.Add(light);
+        SelectedLight = light;
+
+        OnPropertyChanged(nameof(HasLights));
+        UpdatePreviewLights();
 
         StatusText = "Point light added.";
     }
@@ -392,29 +491,69 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void RemoveLight()
     {
-        Light = null;
+        if (SelectedLight is not LightViewModel light)
+        {
+            return;
+        }
+        light.PropertyChanged -= LightPropertyChanged;
+        Lights.Remove(light);
+        // Update display names to match the remaining lights' order.
+        for (int i = 0; i < Lights.Count; i++)
+        {
+            Lights[i].Name = $"Light {i + 1}";
+        }
+        SelectedLight = Lights.FirstOrDefault();
+        OnPropertyChanged(nameof(HasLights));
+        UpdatePreviewLights();
         StatusText = "Point light removed.";
     }
 
     /// <summary>
-    /// Updates subscriptions when the edited light changes.
+    /// Moves the selected light relative to the current camera orientation.
     /// </summary>
-    /// <param name="oldValue">The previously edited light.</param>
-    /// <param name="newValue">The newly edited light.</param>
-    partial void OnLightChanged(LightViewModel? oldValue, LightViewModel? newValue)
+    /// <param name="direction">
+    /// The movement direction in camera coordinates.
+    /// Positive X moves right, positive Y moves up, and negative Z moves forward.
+    /// </param>
+    private void MoveSelectedLight(Vector3 direction)
     {
-        if (oldValue is not null)
+        if (SelectedLight is null || LoadedModel is null)
         {
-            oldValue.PropertyChanged -= LightPropertyChanged;
+            return;
         }
+        float step = MathF.Max(0.001f, LoadedModel.Bounds.Size.Length() * 0.025f);
 
-        if (newValue is not null)
-        {
-            newValue.PropertyChanged += LightPropertyChanged;
-        }
+        Vector3 movement =
+            Vector3.Transform(direction, Quaternion.Normalize(CameraOrientation)) * step;
 
-        UpdatePreviewLight();
+        SelectedLight.PositionX += movement.X;
+        SelectedLight.PositionY += movement.Y;
+        SelectedLight.PositionZ += movement.Z;
     }
+
+    /// <summary>Moves the selected light left in the camera view.</summary>
+    [RelayCommand]
+    private void MoveLightLeft() => MoveSelectedLight(-Vector3.UnitX);
+
+    /// <summary>Moves the selected light right in the camera view.</summary>
+    [RelayCommand]
+    private void MoveLightRight() => MoveSelectedLight(Vector3.UnitX);
+
+    /// <summary>Moves the selected light up in the camera view.</summary>
+    [RelayCommand]
+    private void MoveLightUp() => MoveSelectedLight(Vector3.UnitY);
+
+    /// <summary>Moves the selected light down in the camera view.</summary>
+    [RelayCommand]
+    private void MoveLightDown() => MoveSelectedLight(-Vector3.UnitY);
+
+    /// <summary>Moves the selected light forward, away from the camera.</summary>
+    [RelayCommand]
+    private void MoveLightForward() => MoveSelectedLight(-Vector3.UnitZ);
+
+    /// <summary>Moves the selected light backward, toward the camera.</summary>
+    [RelayCommand]
+    private void MoveLightBackward() => MoveSelectedLight(Vector3.UnitZ);
 
     /// <summary>
     /// Refreshes the preview light after an editor value changes.
@@ -423,32 +562,24 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <param name="e">The changed property.</param>
     private void LightPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        UpdatePreviewLight();
+        UpdatePreviewLights();
     }
 
     /// <summary>
     /// Publishes valid light values or reports invalid input.
     /// </summary>
-    private void UpdatePreviewLight()
+    private void UpdatePreviewLights()
     {
         try
         {
-            PreviewLight = Light?.ToPointLight();
-
-            if (Light is not null)
-            {
-                StatusText = "light updated.";
-            }
+            PreviewLights = Lights.Select(light => light.ToPointLight()).ToArray();
+            StatusText = "Lights updated";
         }
         catch (ArgumentException exception)
         {
             StatusText = $"Invalid light: {exception.Message}";
         }
     }
-
-    /// <summary>Switches to the last render result.</summary>
-    [RelayCommand]
-    private void ShowResult() => IsResultVisible = true;
 
     /// <summary>Logs the start of a render run.</summary>
     /// <param name="width">The image width in pixels.</param>
@@ -465,47 +596,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <param name="width">The image width.</param>
     /// <param name="height">The image height.</param>
     /// <param name="triangles">The number of triangles.</param>
-    /// <param name="bvhMilliseconds">The BVH build time in milliseconds.</param>
+    /// <param name="accelerationStructureMilliseconds">The acceleration structure build time in milliseconds.</param>
     /// <param name="renderMilliseconds">The render time in milliseconds.</param>
     /// <param name="raysPerSecond">The primary rays per second.</param>
     [LoggerMessage(
         Level = LogLevel.Information,
-        Message = "Render statistics: {Width}x{Height}, {Triangles} triangles, BVH build {BvhMilliseconds:F1} ms, render {RenderMilliseconds:F1} ms, {RaysPerSecond:F0} rays/s"
+        Message = "Render statistics: {Width}x{Height}, {Triangles} triangles, AccelerationStructure build {AccelerationStructureMilliseconds:F1} ms, render {RenderMilliseconds:F1} ms, {RaysPerSecond:F0} rays/s"
     )]
     private partial void LogRenderStatistics(
         int width,
         int height,
         int triangles,
-        double bvhMilliseconds,
+        double accelerationStructureMilliseconds,
         double renderMilliseconds,
         double raysPerSecond
     );
-
-    /// <summary>
-    /// Saves the last render result as PNG.
-    /// </summary>
-    /// <param name="path">The target file path.</param>
-    /// <returns>A task that finishes when the file is saved.</returns>
-    public async Task SavePngAsync(string path)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
-        if (_imageExporter is null)
-        {
-            throw new InvalidOperationException("No image exporter available.");
-        }
-
-        if (RenderResult is null)
-        {
-            throw new InvalidOperationException("There is no render result to save.");
-        }
-
-        StatusText = "Saving PNG...";
-
-        await _imageExporter.ExportPngAsync(RenderResult, path);
-
-        StatusText = $"Saved {Path.GetFileName(path)}.";
-    }
 
     /// <summary>Prevents the fields and the camera from updating each other in a loop.</summary>
     private bool _isSyncingCamera;
@@ -571,19 +676,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Writes the current camera position, target and up vector into the input fields.</summary>
     private void UpdateCameraFields()
     {
-        if (_loadedModel is null || RenderWidth <= 0 || RenderHeight <= 0)
+        if (LoadedModel is null || RenderWidth <= 0 || RenderHeight <= 0)
         {
             return;
         }
 
         Camera camera = Camera.FrameBounds(
-            _loadedModel.Bounds,
+            LoadedModel.Bounds,
             RenderWidth,
             RenderHeight,
             CameraOrientation,
             (float)CameraZoom
         );
-        Vector3 target = _loadedModel.Bounds.Center;
+        Vector3 target = LoadedModel.Bounds.Center;
 
         _isSyncingCamera = true;
         try

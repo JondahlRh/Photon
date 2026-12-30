@@ -3,6 +3,7 @@
 // AI Assistance: Claude for project skeleton
 // -----------------------------------------------------------------------------
 
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Photon.App.Views;
@@ -29,6 +30,7 @@ public partial class App : Avalonia.Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
             desktop.MainWindow = new MainWindow();
         }
 

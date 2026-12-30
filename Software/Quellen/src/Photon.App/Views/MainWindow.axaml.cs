@@ -1,20 +1,22 @@
 // -----------------------------------------------------------------------------
-// Author:        XISander, BrackyDayn, MJZgh, Florian
-// AI Assistance: Claude for project skeleton, information and bugs; ChatGpt Codex for help with understanding, merge conflict resolution and free camera input
+// Author:        XISander, BrackyDayn, MJZgh, Florian, Luca Lengl
+// AI Assistance: Claude for help with setup, bugs, Warning and Information; ChatGpt Codex for help with understanding, merge conflict resolution and free camera input;
 // -----------------------------------------------------------------------------
+
+// Reference (pointer input, dragging, and scrolling): https://docs.avaloniaui.net/docs/input-interaction/pointer
+
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
-using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Microsoft.Extensions.Logging;
-using Photon.App.Imaging;
 using Photon.App.Platform.Skia;
 using Photon.Application.ViewModels;
 using Photon.Core.Scenes;
@@ -30,9 +32,6 @@ public partial class MainWindow : Window
     /// Control displaying the imported model.
     /// </summary>
     private readonly ModelPreviewControl _preview;
-
-    /// <summary>The control displaying the completed render.</summary>
-    private readonly Image _resultImage;
 
     /// <summary>The previous pointer position during camera dragging.</summary>
     private Point? _lastCameraPointerPosition;
@@ -58,19 +57,16 @@ public partial class MainWindow : Window
             this.FindControl<ModelPreviewControl>("Preview")
             ?? throw new InvalidOperationException("The model preview control was not found.");
 
-        _resultImage =
-            this.FindControl<Image>("RenderResultImage")
-            ?? throw new InvalidOperationException("The render result image was not found.");
-
         viewModel.PropertyChanged += ViewModelPropertyChanged;
+        viewModel.RenderStarted += ViewModelRenderStarted;
 
         _preview.UpdateCamera(viewModel.CameraOrientation, (float)viewModel.CameraZoom);
 
-        _preview.UpdateLight(viewModel.PreviewLight);
+        _preview.UpdateLights(viewModel.PreviewLights);
     }
 
     /// <summary>
-    /// Updates the preview camera or displays a newly completed render.
+    /// Updates the preview camera, lights and model when the view model changes.
     /// </summary>
     /// <param name="sender">The ViewModel reporting the change.</param>
     /// <param name="e">The changed property.</param>
@@ -91,24 +87,34 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (e.PropertyName == nameof(MainWindowViewModel.PreviewLight))
+        if (e.PropertyName == nameof(MainWindowViewModel.PreviewLights))
         {
-            _preview.UpdateLight(viewModel.PreviewLight);
+            _preview.UpdateLights(viewModel.PreviewLights);
             return;
         }
 
-        if (e.PropertyName != nameof(MainWindowViewModel.RenderResult))
+        if (e.PropertyName == nameof(MainWindowViewModel.LoadedModel))
         {
-            return;
+            _preview.Geometry = viewModel.LoadedModel ?? new Model(Array.Empty<Mesh>());
         }
-
-        var buffer = viewModel.RenderResult;
-        var bitmap = buffer is null ? null : FrameBufferBitmap.Create(buffer);
-        var previous = _resultImage.Source as WriteableBitmap;
-
-        _resultImage.Source = bitmap;
-        previous?.Dispose();
     }
+
+    /// <summary>
+    /// Opens a window that shows the render and disposes it when the window closes. The window
+    /// has no owner window, so the main window can come to the front again.
+    /// </summary>
+    /// <param name="sender">The ViewModel starting the render.</param>
+    /// <param name="render">The started render.</param>
+    private void ViewModelRenderStarted(object? sender, RenderViewModel render)
+    {
+        render.EditSceneRequested += RenderEditSceneRequested;
+        new RenderWindow(render).Show();
+    }
+
+    /// <summary>Brings the main window to the front to edit the scene of a render.</summary>
+    /// <param name="sender">The render whose scene is edited.</param>
+    /// <param name="e">Empty event arguments.</param>
+    private void RenderEditSceneRequested(object? sender, EventArgs e) => Activate();
 
     /// <summary>Starts camera dragging with the right mouse button.</summary>
     /// <param name="sender">The preview control.</param>
@@ -186,11 +192,8 @@ public partial class MainWindow : Window
         if (DataContext is MainWindowViewModel viewModel)
         {
             viewModel.PropertyChanged -= ViewModelPropertyChanged;
+            viewModel.RenderStarted -= ViewModelRenderStarted;
         }
-
-        var bitmap = _resultImage.Source as WriteableBitmap;
-        _resultImage.Source = null;
-        bitmap?.Dispose();
 
         base.OnClosed(e);
     }
@@ -209,7 +212,7 @@ public partial class MainWindow : Window
 
         double factor = Math.Pow(1.1, e.Delta.Y);
 
-        viewModel.CameraZoom = Math.Clamp(viewModel.CameraZoom * factor, 0.1, 2.0);
+        viewModel.CameraZoom = Math.Clamp(viewModel.CameraZoom * factor, 0.1, 10.0);
 
         e.Handled = true;
     }
@@ -264,10 +267,7 @@ public partial class MainWindow : Window
                 throw new NotSupportedException("Please select a file stored on your computer.");
             }
 
-            Model model = await viewModel.LoadModelAsync(path);
-
-            // The awaited operation resumes on the UI thread.
-            _preview.Geometry = model;
+            await viewModel.LoadModelAsync(path);
         }
         catch (Exception exception)
             when (exception
@@ -279,79 +279,6 @@ public partial class MainWindow : Window
             )
         {
             viewModel.StatusText = $"Import failed: {exception.Message}";
-        }
-        finally
-        {
-            button.IsEnabled = true;
-        }
-    }
-
-    /// <summary>
-    /// Opens a save dialog and saves the render result as PNG
-    /// </summary>
-    /// <param name="sender">The save button.</param>
-    /// <param name="e">The button click event arguments.</param>
-    private async void SavePngClicked(object? sender, RoutedEventArgs e)
-    {
-        if (sender is not Button button || DataContext is not MainWindowViewModel viewModel)
-        {
-            return;
-        }
-
-        button.IsEnabled = false;
-
-        try
-        {
-            if (!StorageProvider.CanSave)
-            {
-                throw new NotSupportedException("Saving files is unavailable on this platform.");
-            }
-
-            FilePickerSaveOptions options = new FilePickerSaveOptions
-            {
-                Title = "Save render result as PNG",
-                SuggestedFileName = "render.png",
-                DefaultExtension = "png",
-                FileTypeChoices = new FilePickerFileType[]
-                {
-                    new FilePickerFileType("PNG image") { Patterns = new string[] { "*.png" } },
-                },
-            };
-
-            IStorageFile? file = await StorageProvider.SaveFilePickerAsync(options);
-
-            if (file is null)
-            {
-                return; // user cancelled
-            }
-
-            using (file)
-            {
-                string? path = file.TryGetLocalPath();
-
-                if (path is null)
-                {
-                    throw new NotSupportedException("Please select a location on your computer.");
-                }
-
-                if (!path.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
-                {
-                    path += ".png";
-                }
-
-                await viewModel.SavePngAsync(path);
-            }
-        }
-        catch (Exception exception)
-            when (exception
-                    is IOException
-                        or UnauthorizedAccessException
-                        or NotSupportedException
-                        or InvalidOperationException
-                        or ArgumentException
-            )
-        {
-            viewModel.StatusText = $"Save failed: {exception.Message}";
         }
         finally
         {
